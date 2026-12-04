@@ -10,7 +10,9 @@ struct AddSubscriptionView: View {
     @State private var currency = "TRY"
     @State private var billingCycle: BillingCycle = .monthly
     @State private var nextPaymentDate = Date()
-    @State private var notificationDays: Set<Int> = [1, 3, 7]
+    // One reminder by default: three per payment quickly becomes noise
+    // and gets notifications turned off altogether.
+    @State private var notificationDays: Set<Int> = [1]
     @State private var isSaving = false
     @State private var hasAppeared = false
     @State private var saveTask: Task<Void, Never>?

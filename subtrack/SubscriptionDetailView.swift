@@ -69,7 +69,8 @@ struct SubscriptionDetailView: View {
                         focus: $focusedField,
                         theme: theme,
                         t: t,
-                        subtitle: renewalSummaryText
+                        subtitle: renewalSummaryText,
+                        showsEditHints: true
                     )
 
                     SubscriptionOptionsCard(

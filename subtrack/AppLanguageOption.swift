@@ -208,6 +208,10 @@ struct AppText {
         language == .english ? "Reminder" : "Hatırlatma"
     }
 
+    var remindBefore: String {
+        language == .english ? "Remind before" : "Önceden hatırlat"
+    }
+
     var deleteSubscription: String {
         language == .english ? "Delete Subscription" : "Aboneliği Sil"
     }

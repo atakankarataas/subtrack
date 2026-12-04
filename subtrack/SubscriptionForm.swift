@@ -16,19 +16,26 @@ struct SubscriptionFormHeader: View {
     let theme: AppThemeOption
     let t: AppText
     var subtitle: String?
+    /// Small pencils beside name and price. The edit sheet shows existing
+    /// values that otherwise read as plain text, not as fields.
+    var showsEditHints = false
 
     var body: some View {
         VStack(spacing: 10) {
             BrandMarkView(name: name, size: 60)
                 .animation(.easeInOut(duration: 0.25), value: name)
 
-            TextField(t.name, text: $name)
-                .font(.system(size: 21, weight: .semibold))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(theme.primaryText)
-                .focused(focus, equals: .name)
-                .submitLabel(.next)
-                .onSubmit { focus.wrappedValue = .price }
+            if showsEditHints {
+                // Same-width spacer on the left keeps the name centered.
+                HStack(spacing: 6) {
+                    editHint(for: .name).hidden()
+                    nameField.fixedSize()
+                    editHint(for: .name)
+                }
+                .frame(maxWidth: .infinity)
+            } else {
+                nameField
+            }
 
             HStack(spacing: 6) {
                 Menu {
@@ -55,6 +62,10 @@ struct SubscriptionFormHeader: View {
                     .foregroundStyle(theme.primaryText)
                     .focused(focus, equals: .price)
                     .fixedSize()
+
+                if showsEditHints {
+                    editHint(for: .price)
+                }
             }
 
             if let subtitle {
@@ -65,6 +76,32 @@ struct SubscriptionFormHeader: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 6)
+    }
+
+    private var nameField: some View {
+        TextField(t.name, text: $name)
+            .font(.system(size: 21, weight: .semibold))
+            .multilineTextAlignment(.center)
+            .foregroundStyle(theme.primaryText)
+            .focused(focus, equals: .name)
+            .submitLabel(.next)
+            .onSubmit { focus.wrappedValue = .price }
+    }
+
+    /// Tapping it focuses the field; it fades while that field is being edited.
+    private func editHint(for field: SubscriptionFormField) -> some View {
+        Button {
+            focus.wrappedValue = field
+        } label: {
+            Image(systemName: "pencil")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(theme.secondaryText)
+                .frame(width: 26, height: 26)
+                .background(Circle().fill(theme.subtleFill))
+        }
+        .buttonStyle(.plain)
+        .opacity(focus.wrappedValue == field ? 0 : 1)
+        .animation(.easeOut(duration: 0.15), value: focus.wrappedValue)
     }
 }
 
@@ -229,7 +266,7 @@ struct SubscriptionOptionsCard: View {
 
             divider
 
-            row(t.reminder) {
+            row(t.remindBefore) {
                 FormSegments(
                     options: [1, 3, 7],
                     isSelected: { notificationDays.contains($0) },
