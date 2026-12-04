@@ -21,12 +21,7 @@ struct SubscriptionDetailView: View {
     private let originalBillingCycle: BillingCycle
     private let originalNextPaymentDate: Date
 
-    @FocusState private var focusedField: Field?
-
-    enum Field {
-        case name
-        case price
-    }
+    @FocusState private var focusedField: SubscriptionFormField?
 
     /// Called when the user confirms deletion. The owner deletes the model
     /// after this sheet has been dismissed, never while it is still visible.
@@ -67,32 +62,49 @@ struct SubscriptionDetailView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 22) {
-                    header
+                VStack(spacing: 18) {
+                    SubscriptionFormHeader(
+                        name: $name,
+                        priceText: $priceText,
+                        currency: $currency,
+                        focus: $focusedField,
+                        theme: theme,
+                        t: t,
+                        subtitle: renewalSummaryText
+                    )
 
-                    infoCard
+                    SubscriptionScheduleCard(
+                        billingCycle: $billingCycle,
+                        nextPaymentDate: $nextPaymentDate,
+                        theme: theme,
+                        t: t
+                    )
 
-                    reminderCard
+                    SubscriptionReminderCard(
+                        notificationDays: $notificationDays,
+                        theme: theme,
+                        t: t,
+                        language: language
+                    )
 
                     deleteButton
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 14)
-                .padding(.bottom, 28)
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 24)
                 .opacity(hasAppeared ? 1 : 0)
-                .offset(y: hasAppeared ? 0 : 10)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(theme.background)
             .navigationTitle(t.edit)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-
-                    Button(t.done) {
-                        focusedField = nil
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(t.cancel) {
+                        saveTask?.cancel()
+                        dismiss()
                     }
+                    .disabled(isSaving)
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
@@ -100,12 +112,12 @@ struct SubscriptionDetailView: View {
                         focusedField = nil
                         saveChanges()
                     }
+                    .fontWeight(.semibold)
                     .disabled(isSaving || hasInvalidChanges)
                 }
             }
-            
             .onAppear {
-                withAnimation(.easeOut(duration: 0.28).delay(0.04)) {
+                withAnimation(.easeOut(duration: 0.2)) {
                     hasAppeared = true
                 }
             }
@@ -144,30 +156,6 @@ struct SubscriptionDetailView: View {
         }
     }
 
-    private var header: some View {
-        VStack(spacing: 10) {
-            BrandMarkView(name: name, size: 66)
-                .animation(.easeInOut(duration: 0.25), value: name)
-
-            Text(name)
-                .font(.title2)
-                .fontWeight(.bold)
-                .foregroundStyle(theme.primaryText)
-                .multilineTextAlignment(.center)
-
-            Text(priceSummaryText)
-                .font(.subheadline)
-                .foregroundStyle(theme.secondaryText)
-
-            Text(renewalSummaryText)
-                .font(.caption)
-                .fontWeight(.medium)
-                .foregroundStyle(theme.accent)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 4)
-    }
-
     /// 0 while the field holds something that is not a valid price.
     private var price: Double {
         PriceParser.parse(priceText) ?? 0
@@ -176,19 +164,6 @@ struct SubscriptionDetailView: View {
     /// Blocks saving a subscription with no name or a zero price.
     private var hasInvalidChanges: Bool {
         name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || price <= 0
-    }
-
-    private var priceSummaryText: String {
-        let displayedPrice = CurrencyHelper.convert(
-            price,
-            from: currency,
-            to: displayCurrency
-        )
-        let price = CurrencyHelper.format(displayedPrice, currency: displayCurrency)
-        let cycle = t.billingCycle(billingCycle)
-        let approximation = currency == displayCurrency ? "" : "≈ "
-
-        return "\(approximation)\(price) • \(cycle)"
     }
 
     /// Reminds the user this renews by itself, and when.
@@ -204,188 +179,20 @@ struct SubscriptionDetailView: View {
         return "\(t.renewsOn(date)) • \(t.daysRemaining(days))"
     }
 
-    private var infoCard: some View {
-        VStack(spacing: 0) {
-            fieldRow(title: t.name) {
-                TextField(t.name, text: $name)
-                    .multilineTextAlignment(.trailing)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(theme.primaryText)
-                    .focused($focusedField, equals: .name)
-                    .submitLabel(.next)
-                    .onSubmit {
-                        focusedField = .price
-                    }
-            }
-
-            divider
-
-            fieldRow(title: t.price) {
-                TextField(t.price, text: $priceText)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(theme.primaryText)
-                    .focused($focusedField, equals: .price)
-            }
-
-            divider
-
-            fieldRow(title: t.currency) {
-                Menu {
-                    ForEach(DisplayCurrencyOption.allCases) { option in
-                        let code = option.rawValue
-                        Button(currencyLabel(for: code)) {
-                            HapticManager.selection()
-                            focusedField = nil
-                            withAnimation(.easeInOut(duration: 0.18)) {
-                                currency = code
-                            }
-                        }
-                    }
-                } label: {
-                    Text(currencyLabel(for: currency))
-                        .fontWeight(.semibold)
-                        .foregroundStyle(theme.primaryText)
-                }
-            }
-
-            divider
-
-            fieldRow(title: t.period) {
-                Menu {
-                    ForEach(BillingCycle.allCases, id: \.self) { cycle in
-                        Button(t.billingCycle(cycle)) {
-                            HapticManager.selection()
-                            focusedField = nil
-                            withAnimation(.easeInOut(duration: 0.18)) {
-                                billingCycle = cycle
-                            }
-                        }
-                    }
-                } label: {
-                    Text(t.billingCycle(billingCycle))
-                        .fontWeight(.semibold)
-                        .foregroundStyle(theme.primaryText)
-                }
-            }
-
-            divider
-
-            DatePicker(
-                t.nextPayment,
-                selection: $nextPaymentDate,
-                in: Calendar.current.startOfDay(for: Date())...,
-                displayedComponents: .date
-            )
-            .padding(.vertical, 16)
-            .padding(.horizontal, 18)
-            .onTapGesture {
-                focusedField = nil
-            }
-        }
-        .background(theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: theme.shadow, radius: 8, y: 4)
-    }
-
-    private func currencyLabel(for code: String) -> String {
-        "\(code) \(CurrencyHelper.symbol(for: code))"
-    }
-
-    private var reminderCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(t.reminder)
-                .font(.headline)
-                .foregroundStyle(theme.primaryText)
-
-            HStack {
-                notificationChip(day: 1)
-                notificationChip(day: 3)
-                notificationChip(day: 7)
-            }
-
-            if !notificationDays.isEmpty {
-                ReminderPermissionNote(language: language, theme: theme)
-            }
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: theme.shadow, radius: 8, y: 4)
-        .onTapGesture {
-            focusedField = nil
-        }
-    }
-
     private var deleteButton: some View {
         Button(role: .destructive) {
             focusedField = nil
             showDeleteAlert = true
         } label: {
-            Text(t.deleteSubscription)
-                .font(.headline)
+            Label(t.deleteSubscription, systemImage: "trash")
+                .font(.body.weight(.medium))
                 .frame(maxWidth: .infinity)
-                .padding()
-                .background(.red.opacity(0.10))
+                .frame(height: 52)
+                .background(theme.card)
                 .foregroundStyle(.red)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(PressableButtonStyle())
-    }
-
-    private func fieldRow<Content: View>(
-        title: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        HStack {
-            Text(title)
-                .foregroundStyle(theme.secondaryText)
-
-            Spacer()
-
-            content()
-        }
-        .padding(.vertical, 16)
-        .padding(.horizontal, 18)
-    }
-
-    private var divider: some View {
-        Divider()
-            .padding(.leading, 18)
-    }
-
-    private func notificationChip(day: Int) -> some View {
-        let isSelected = notificationDays.contains(day)
-
-        return Button {
-            focusedField = nil
-            HapticManager.selection()
-
-            withAnimation(.spring(response: 0.24, dampingFraction: 0.8)) {
-                if isSelected {
-                    notificationDays.remove(day)
-                } else {
-                    notificationDays.insert(day)
-                }
-            }
-        } label: {
-            Text(t.daysBefore(day))
-                .font(.caption)
-                .fontWeight(.semibold)
-                .foregroundStyle(isSelected ? .white : theme.primaryText)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background {
-                    if isSelected {
-                        Capsule().fill(theme.summaryGradient)
-                    } else {
-                        Capsule().fill(theme.subtleFill)
-                    }
-                }
-        }
-        .buttonStyle(PressableButtonStyle(pressedScale: 0.94))
     }
 
     private func saveChanges() {

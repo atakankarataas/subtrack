@@ -33,11 +33,11 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 section(t.appearance) {
-                    row(t.themeTitle) {
+                    row(t.themeTitle, icon: "paintpalette.fill") {
                         themePicker
                     }
                     divider
-                    row(t.mode) {
+                    row(t.mode, icon: "circle.lefthalf.filled") {
                         Picker(t.mode, selection: appearanceBinding) {
                             ForEach(AppAppearanceOption.allCases) { option in
                                 Image(systemName: option.icon)
@@ -46,22 +46,22 @@ struct SettingsView: View {
                             }
                         }
                         .pickerStyle(.segmented)
-                        .frame(width: 150)
+                        .frame(width: 156)
                     }
                 }
 
                 section(t.general) {
-                    row(t.displayCurrencyTitle) {
+                    row(t.displayCurrencyTitle, icon: "banknote.fill") {
                         Picker(t.displayCurrencyTitle, selection: currencyBinding) {
                             ForEach(DisplayCurrencyOption.allCases) { option in
                                 Text(option.symbol).tag(option)
                             }
                         }
                         .pickerStyle(.segmented)
-                        .frame(width: 176)
+                        .frame(width: 184)
                     }
                     divider
-                    row(t.languageTitle) {
+                    row(t.languageTitle, icon: "globe") {
                         Menu {
                             Picker(t.languageTitle, selection: languageBinding) {
                                 ForEach(AppLanguageOption.allCases) { option in
@@ -74,19 +74,19 @@ struct SettingsView: View {
                                 Image(systemName: "chevron.up.chevron.down")
                                     .font(.caption2.weight(.semibold))
                             }
-                            .font(.subheadline)
+                            .font(.body)
                             .foregroundStyle(theme.secondaryText)
                         }
                     }
                 }
 
                 section(t.notifications) {
-                    row(notificationStatusText, isSecondaryTitle: true) {
+                    row(notificationStatusText, icon: "bell.fill", isSecondaryTitle: true) {
                         if notificationState != .enabled {
                             Button(notificationState == .disabled ? t.openSettings : t.enable) {
                                 handleNotificationAction()
                             }
-                            .font(.subheadline.weight(.semibold))
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(theme.accent)
                         } else {
                             Image(systemName: "checkmark.circle.fill")
@@ -94,7 +94,7 @@ struct SettingsView: View {
                         }
                     }
                     divider
-                    row(t.brandIcons) {
+                    row(t.brandIcons, icon: "app.badge.fill") {
                         Toggle("", isOn: $fetchesBrandIcons)
                             .labelsHidden()
                             .tint(theme.accent)
@@ -133,7 +133,7 @@ struct SettingsView: View {
     // MARK: - Theme
 
     private var themePicker: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 6) {
             ForEach(AppThemeOption.allCases) { option in
                 let isSelected = option == theme
                 Button {
@@ -144,7 +144,7 @@ struct SettingsView: View {
                 } label: {
                     Circle()
                         .fill(option.accent)
-                        .frame(width: 22, height: 22)
+                        .frame(width: 24, height: 24)
                         .padding(3)
                         .overlay {
                             Circle()
@@ -200,7 +200,7 @@ struct SettingsView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.footnote.weight(.medium))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(theme.secondaryText)
                 .padding(.horizontal, 4)
 
@@ -208,18 +208,25 @@ struct SettingsView: View {
                 content()
             }
             .background(theme.card)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 
     private func row<Trailing: View>(
         _ title: String,
+        icon: String,
         isSecondaryTitle: Bool = false,
         @ViewBuilder trailing: () -> Trailing
     ) -> some View {
         HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(theme.onAccent)
+                .frame(width: 30, height: 30)
+                .background(theme.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+
             Text(title)
-                .font(.subheadline)
+                .font(.body)
                 .foregroundStyle(isSecondaryTitle ? theme.secondaryText : theme.primaryText)
                 .lineLimit(2)
 
@@ -228,14 +235,14 @@ struct SettingsView: View {
             trailing()
         }
         .padding(.horizontal, 14)
-        .frame(minHeight: 50)
+        .frame(minHeight: 58)
     }
 
     private var divider: some View {
         Rectangle()
             .fill(theme.hairline)
             .frame(height: 0.5)
-            .padding(.leading, 14)
+            .padding(.leading, 56)
     }
 
     // MARK: - Notifications

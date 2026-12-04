@@ -16,12 +16,7 @@ struct AddSubscriptionView: View {
     @State private var saveTask: Task<Void, Never>?
     @State private var operationError: String?
 
-    @FocusState private var focusedField: Field?
-
-    enum Field {
-        case name
-        case price
-    }
+    @FocusState private var focusedField: SubscriptionFormField?
 
     @AppStorage("selectedTheme") private var selectedTheme = AppThemeOption.mint.rawValue
     @AppStorage("selectedLanguage") private var selectedLanguage = AppLanguageOption.english.rawValue
@@ -43,13 +38,30 @@ struct AddSubscriptionView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
-                    header
+                    SubscriptionFormHeader(
+                        name: $name,
+                        priceText: $price,
+                        currency: $currency,
+                        focus: $focusedField,
+                        theme: theme,
+                        t: t
+                    )
 
                     quickPicks
 
-                    detailsCard
+                    SubscriptionScheduleCard(
+                        billingCycle: $billingCycle,
+                        nextPaymentDate: $nextPaymentDate,
+                        theme: theme,
+                        t: t
+                    )
 
-                    reminderCard
+                    SubscriptionReminderCard(
+                        notificationDays: $notificationDays,
+                        theme: theme,
+                        t: t,
+                        language: language
+                    )
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
@@ -98,53 +110,6 @@ struct AddSubscriptionView: View {
         }
     }
 
-    /// Icon, name and price: the three things every subscription needs,
-    /// edited in place at the top instead of in form rows.
-    private var header: some View {
-        VStack(spacing: 10) {
-            BrandMarkView(name: name, size: 56)
-                .animation(.easeInOut(duration: 0.25), value: name)
-
-            TextField(t.name, text: $name)
-                .font(.system(size: 20, weight: .semibold))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(theme.primaryText)
-                .focused($focusedField, equals: .name)
-                .submitLabel(.next)
-                .onSubmit { focusedField = .price }
-
-            HStack(spacing: 6) {
-                Menu {
-                    ForEach(DisplayCurrencyOption.allCases) { option in
-                        let code = option.rawValue
-                        Button(currencyLabel(for: code)) {
-                            HapticManager.selection()
-                            currency = code
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 3) {
-                        Text(CurrencyHelper.symbol(for: currency))
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 10, weight: .bold))
-                    }
-                    .font(.system(size: 22, weight: .semibold, design: .rounded))
-                    .foregroundStyle(theme.secondaryText)
-                }
-
-                TextField(t.pricePlaceholder, text: $price)
-                    .keyboardType(.decimalPad)
-                    .font(.system(size: 34, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(theme.primaryText)
-                    .focused($focusedField, equals: .price)
-                    .fixedSize()
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 6)
-    }
-
     /// Tapping a well-known service fills the name in, which is how most
     /// subscriptions get added.
     private var quickPicks: some View {
@@ -184,61 +149,6 @@ struct AddSubscriptionView: View {
         .padding(.horizontal, -16)
     }
 
-    private var detailsCard: some View {
-        VStack(spacing: 0) {
-            fieldRow(title: t.period) {
-                Picker(t.period, selection: $billingCycle) {
-                    ForEach(BillingCycle.allCases, id: \.self) { cycle in
-                        Text(t.billingCycle(cycle)).tag(cycle)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 200)
-            }
-
-            divider
-
-            DatePicker(
-                t.nextPayment,
-                selection: $nextPaymentDate,
-                in: Calendar.current.startOfDay(for: Date())...,
-                displayedComponents: .date
-            )
-            .font(.subheadline)
-            .foregroundStyle(theme.secondaryText)
-            .padding(.vertical, 8)
-            .padding(.horizontal, 14)
-        }
-        .background(theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-
-    private func currencyLabel(for code: String) -> String {
-        "\(code) \(CurrencyHelper.symbol(for: code))"
-    }
-
-    private var reminderCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(t.reminder)
-                .font(.subheadline)
-                .foregroundStyle(theme.secondaryText)
-
-            HStack(spacing: 6) {
-                notificationChip(day: 1)
-                notificationChip(day: 3)
-                notificationChip(day: 7)
-            }
-
-            if !notificationDays.isEmpty {
-                ReminderPermissionNote(language: language, theme: theme)
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-
     private var addButton: some View {
         Button {
             focusedField = nil
@@ -272,59 +182,6 @@ struct AddSubscriptionView: View {
 
     private var isFormInvalid: Bool {
         name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || parsedPrice == nil
-    }
-
-    private func fieldRow<Content: View>(
-        title: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        HStack {
-            Text(title)
-                .foregroundStyle(theme.secondaryText)
-
-            Spacer()
-
-            content()
-        }
-        .font(.subheadline)
-        .padding(.vertical, 10)
-        .padding(.horizontal, 14)
-    }
-
-    private var divider: some View {
-        Divider()
-            .padding(.leading, 14)
-    }
-
-    private func notificationChip(day: Int) -> some View {
-        let isSelected = notificationDays.contains(day)
-
-        return Button {
-            focusedField = nil
-            HapticManager.selection()
-
-            withAnimation(.spring(response: 0.24, dampingFraction: 0.8)) {
-                if isSelected {
-                    notificationDays.remove(day)
-                } else {
-                    notificationDays.insert(day)
-                }
-            }
-        } label: {
-            HStack(spacing: 4) {
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 10, weight: .bold))
-                }
-                Text(t.daysBefore(day))
-            }
-            .font(.footnote.weight(.medium))
-            .foregroundStyle(isSelected ? theme.onAccent : theme.primaryText)
-            .padding(.horizontal, 12)
-            .frame(height: 30)
-            .background(Capsule().fill(isSelected ? theme.accent : theme.subtleFill))
-        }
-        .buttonStyle(PressableButtonStyle(pressedScale: 0.94))
     }
 
     private func saveSubscription() {

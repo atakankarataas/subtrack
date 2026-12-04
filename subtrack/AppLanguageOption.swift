@@ -236,6 +236,22 @@ struct AppText {
         language == .english ? "Settings" : "Ayarlar"
     }
 
+    var calendar: String {
+        language == .english ? "Calendar" : "Takvim"
+    }
+
+    var monthTotal: String {
+        language == .english ? "Due this month" : "Bu ay ödenecek"
+    }
+
+    var noPaymentsThisDay: String {
+        language == .english ? "Nothing due this day" : "Bu gün ödeme yok"
+    }
+
+    var noPaymentsThisMonth: String {
+        language == .english ? "Nothing due this month" : "Bu ay ödeme yok"
+    }
+
     var general: String {
         language == .english ? "General" : "Genel"
     }

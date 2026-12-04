@@ -19,6 +19,7 @@ struct ContentView: View {
     @State private var rateText = ""
     @State private var usesCachedRates = false
     @State private var showSettingsSheet = false
+    @State private var showCalendar = false
     @State private var subscriptionPendingDeletion: Subscription?
     @State private var subscriptionToDeleteAfterDismiss: Subscription?
     @State private var operationError: String?
@@ -139,6 +140,9 @@ struct ContentView: View {
             .navigationDestination(isPresented: $showSettingsSheet) {
                 SettingsView()
             }
+            .navigationDestination(isPresented: $showCalendar) {
+                CalendarView()
+            }
             .sheet(item: $selectedSubscription, onDismiss: {
                 // Deleting while the detail sheet is still on screen lets it
                 // re-render against a deleted model, which crashes SwiftData.
@@ -248,6 +252,21 @@ struct ContentView: View {
                 .foregroundStyle(theme.primaryText)
 
             Spacer()
+
+            Button {
+                isSearchFocused = false
+                HapticManager.lightImpact()
+                showCalendar = true
+            } label: {
+                Image(systemName: "calendar")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(theme.primaryText)
+                    .frame(width: 32, height: 32)
+                    .background(theme.subtleFill)
+                    .clipShape(Circle())
+            }
+            .accessibilityLabel(t.calendar)
+            .buttonStyle(PressableButtonStyle(pressedScale: 0.92))
 
             Button {
                 isSearchFocused = false
@@ -489,6 +508,7 @@ struct ContentView: View {
         notificationRouter.pendingSubscriptionKey = nil
         showAddSheet = false
         showSettingsSheet = false
+        showCalendar = false
         isSearchFocused = false
         selectedSubscription = subscription
     }
