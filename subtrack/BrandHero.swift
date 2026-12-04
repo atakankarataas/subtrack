@@ -2,21 +2,6 @@ import SwiftUI
 
 // Shared chrome of the add and edit sheets.
 
-extension View {
-    /// Plain card around the icon, name and price. No colour: the theme
-    /// colour is kept for the one action button of the sheet.
-    func formHero(theme: AppThemeOption) -> some View {
-        self
-            .padding(.vertical, 18)
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(theme.card)
-            )
-    }
-}
-
 /// Sheet top bar: round icon buttons (back on the left when there is a step
 /// to go back to, close on the right) around a small title. Text buttons
 /// like Cancel / Done looked heavier than the title they framed.

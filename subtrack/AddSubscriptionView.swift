@@ -271,7 +271,6 @@ struct AddSubscriptionView: View {
                     theme: theme,
                     t: t
                 )
-                .formHero(theme: theme)
 
                 SubscriptionOptionChips(
                     billingCycle: $billingCycle,

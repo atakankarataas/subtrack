@@ -21,20 +21,20 @@ struct SubscriptionFormHeader: View {
     var showsEditHints = false
 
     var body: some View {
-        VStack(spacing: 8) {
-            BrandMarkView(name: name, size: 52)
-                .animation(.easeInOut(duration: 0.25), value: name)
+        // No card around it: a small icon-and-name line, then the price as
+        // the one big thing on the screen, since that is what gets typed.
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                BrandMarkView(name: name, size: 34)
+                    .animation(.easeInOut(duration: 0.25), value: name)
 
-            if showsEditHints {
-                // Same-width spacer on the left keeps the name centered.
-                HStack(spacing: 6) {
-                    editHint(for: .name).hidden()
-                    nameField.fixedSize()
+                nameField
+                    .fixedSize()
+                    .frame(minWidth: 60, alignment: .leading)
+
+                if showsEditHints {
                     editHint(for: .name)
                 }
-                .frame(maxWidth: .infinity)
-            } else {
-                nameField
             }
 
             HStack(spacing: 6) {
@@ -51,13 +51,13 @@ struct SubscriptionFormHeader: View {
                         Image(systemName: "chevron.down")
                             .font(.system(size: 10, weight: .bold))
                     }
-                    .font(.system(size: 22, weight: .semibold, design: .rounded))
+                    .font(.system(size: 26, weight: .semibold, design: .rounded))
                     .foregroundStyle(theme.secondaryText)
                 }
 
                 TextField(t.pricePlaceholder, text: $priceText)
                     .keyboardType(.decimalPad)
-                    .font(.system(size: 36, weight: .semibold, design: .rounded))
+                    .font(.system(size: 50, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(theme.primaryText)
                     .focused(focus, equals: .price)
@@ -75,12 +75,13 @@ struct SubscriptionFormHeader: View {
             }
         }
         .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
     }
 
     private var nameField: some View {
         TextField(t.name, text: $name)
-            .font(.system(size: 21, weight: .semibold))
-            .multilineTextAlignment(.center)
+            .font(.system(size: 18, weight: .semibold))
             .foregroundStyle(theme.primaryText)
             .focused(focus, equals: .name)
             .submitLabel(.next)

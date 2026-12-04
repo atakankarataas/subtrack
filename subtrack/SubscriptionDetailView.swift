@@ -72,7 +72,6 @@ struct SubscriptionDetailView: View {
                         subtitle: renewalSummaryText,
                         showsEditHints: true
                     )
-                    .formHero(theme: theme)
 
                     SubscriptionOptionChips(
                         billingCycle: $billingCycle,
