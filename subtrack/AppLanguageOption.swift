@@ -32,6 +32,16 @@ struct AppText {
         language == .english ? "Cached rates" : "Kayıtlı kurlar"
     }
 
+    var brandIcons: String {
+        language == .english ? "Real app icons" : "Gerçek uygulama ikonları"
+    }
+
+    var brandIconsDescription: String {
+        language == .english
+            ? "Looks up service names on the App Store to show their icons"
+            : "İkonları göstermek için servis adlarını App Store'da arar"
+    }
+
     var notifications: String {
         language == .english ? "Notifications" : "Bildirimler"
     }

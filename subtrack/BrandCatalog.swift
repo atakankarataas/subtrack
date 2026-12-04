@@ -231,6 +231,27 @@ struct BrandCatalog {
         return isBrandNameAlone ? canonical : trimmed
     }
 
+    // MARK: - Remote icon support
+
+    /// Cache key for a name: "Disney+" and "disney +" share an icon.
+    static func iconKey(for name: String) -> String {
+        BrandIconService.words(name).joined()
+    }
+
+    /// What to search the App Store for: the canonical brand spelling when we
+    /// know it ("netflix" → "Netflix"), otherwise exactly what was typed.
+    static func iconSearchTerm(for name: String) -> String {
+        displayName(for: name)
+    }
+
+    /// True for things like "Kira", "Spor Salonu" or "Elektrik" that are not a
+    /// brand, so they never trigger a network lookup.
+    static func isGenericCategory(_ name: String) -> Bool {
+        let text = MatchText(name)
+        guard !brands.contains(where: { $0.matches(text) }) else { return false }
+        return categories.contains { $0.matches(text) }
+    }
+
     private static func entry(matching text: MatchText) -> Entry? {
         guard !text.joined.isEmpty else { return nil }
 

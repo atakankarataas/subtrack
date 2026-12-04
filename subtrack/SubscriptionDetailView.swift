@@ -28,8 +28,13 @@ struct SubscriptionDetailView: View {
         case price
     }
 
-    init(subscription: Subscription) {
+    /// Called when the user confirms deletion. The owner deletes the model
+    /// after this sheet has been dismissed, never while it is still visible.
+    private let onDelete: () -> Void
+
+    init(subscription: Subscription, onDelete: @escaping () -> Void) {
         self.subscription = subscription
+        self.onDelete = onDelete
         _name = State(initialValue: subscription.name)
         _price = State(initialValue: subscription.price)
         _currency = State(initialValue: subscription.currency)
@@ -116,18 +121,9 @@ struct SubscriptionDetailView: View {
                 Button(t.cancel, role: .cancel) {}
 
                 Button(t.delete, role: .destructive) {
-                    HapticManager.warning()
-                    modelContext.delete(subscription)
-
-                    do {
-                        try modelContext.save()
-                        NotificationManager.removeNotifications(for: subscription)
-                        NotificationManager.rescheduleAll(in: modelContext)
-                        dismiss()
-                    } catch {
-                        modelContext.rollback()
-                        operationError = t.deleteError
-                    }
+                    saveTask?.cancel()
+                    onDelete()
+                    dismiss()
                 }
             } message: {
                 Text(t.deleteSubscriptionMessage(subscription.name))
@@ -436,6 +432,10 @@ struct SubscriptionDetailView: View {
                 guard currency != "TRY" else { return }
 
                 let refreshedRate = await ExchangeRateService.rateToTRY(from: currency)
+
+                // The user may have deleted it while the rate was loading.
+                guard !subscription.isDeleted, subscription.modelContext != nil else { return }
+
                 subscription.exchangeRateToTRY = refreshedRate
                 subscription.priceInTRY = (price * refreshedRate * 100).rounded() / 100
                 subscription.lastRateUpdateDate = Date()

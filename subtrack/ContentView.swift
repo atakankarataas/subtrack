@@ -18,6 +18,7 @@ struct ContentView: View {
     @State private var usesCachedRates = false
     @State private var showSettingsSheet = false
     @State private var subscriptionPendingDeletion: Subscription?
+    @State private var subscriptionToDeleteAfterDismiss: Subscription?
     @State private var operationError: String?
     @FocusState private var isSearchFocused: Bool
 
@@ -135,8 +136,19 @@ struct ContentView: View {
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
             }
-            .sheet(item: $selectedSubscription) { subscription in
-                SubscriptionDetailView(subscription: subscription)
+            .sheet(item: $selectedSubscription, onDismiss: {
+                // Deleting while the detail sheet is still on screen lets it
+                // re-render against a deleted model, which crashes SwiftData.
+                // The detail view asks for deletion and dismisses; we delete
+                // only once the sheet is gone.
+                if let subscription = subscriptionToDeleteAfterDismiss {
+                    subscriptionToDeleteAfterDismiss = nil
+                    deleteSubscription(subscription)
+                }
+            }) { subscription in
+                SubscriptionDetailView(subscription: subscription) {
+                    subscriptionToDeleteAfterDismiss = subscription
+                }
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
             }
@@ -188,6 +200,9 @@ struct ContentView: View {
                 // A subscription can fall due while the app sits in the background.
                 if phase == .active {
                     renewExpiredSubscriptions()
+                    // Pending reminders are a rolling window capped at 60;
+                    // refill it every time the user comes back.
+                    rescheduleAllNotifications()
 
                     Task {
                         let display = await ExchangeRateService.formattedRateText(baseCurrency: displayCurrency)
@@ -514,7 +529,7 @@ struct ContentView: View {
 
         do {
             try modelContext.save()
-            NotificationManager.removeNotifications(for: subscription)
+            // Never touch `subscription` after this point: it is deleted.
             NotificationManager.rescheduleAll(in: modelContext)
         } catch {
             modelContext.rollback()

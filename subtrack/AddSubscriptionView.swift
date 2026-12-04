@@ -422,6 +422,10 @@ struct AddSubscriptionView: View {
                 guard currency != "TRY" else { return }
 
                 let refreshedRate = await ExchangeRateService.rateToTRY(from: currency)
+
+                // The user may have deleted it while the rate was loading.
+                guard !subscription.isDeleted, subscription.modelContext != nil else { return }
+
                 subscription.exchangeRateToTRY = refreshedRate
                 subscription.priceInTRY = (priceValue * refreshedRate * 100).rounded() / 100
                 subscription.lastRateUpdateDate = Date()
