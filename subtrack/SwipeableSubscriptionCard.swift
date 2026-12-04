@@ -13,31 +13,41 @@ struct SwipeableSubscriptionCard: View {
             deleteButton
                 .padding(.trailing, 4)
 
-            SubscriptionCard(subscription: subscription)
-                .offset(x: offsetX)
-                .simultaneousGesture(
-                    DragGesture(minimumDistance: 20)
-                        .onChanged { value in
-                            let translation = value.translation.width
-
-                            if translation < 0 {
-                                offsetX = max(translation, -revealWidth)
-                            } else if offsetX < 0 {
-                                offsetX = min(0, -revealWidth + translation)
-                            }
-                        }
-                        .onEnded { value in
-                            withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.82)) {
-                                if value.translation.width < -35 {
-                                    offsetX = -revealWidth
-                                } else {
-                                    offsetX = 0
-                                }
-                            }
-                        }
-                )
+            swipeable(SubscriptionCard(subscription: subscription).offset(x: offsetX))
         }
         .animation(.interactiveSpring(response: 0.28, dampingFraction: 0.82), value: offsetX)
+    }
+
+    /// Since iOS 18 a SwiftUI DragGesture on a row claims vertical drags too,
+    /// so the list could not be scrolled by grabbing a card. There a UIKit pan
+    /// that only begins on a mostly horizontal drag is used instead.
+    @ViewBuilder
+    private func swipeable<Content: View>(_ content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.gesture(
+                HorizontalPanGesture(onChange: dragChanged, onEnd: dragEnded)
+            )
+        } else {
+            content.simultaneousGesture(
+                DragGesture(minimumDistance: 20)
+                    .onChanged { dragChanged($0.translation.width) }
+                    .onEnded { dragEnded($0.translation.width) }
+            )
+        }
+    }
+
+    private func dragChanged(_ translation: CGFloat) {
+        if translation < 0 {
+            offsetX = max(translation, -revealWidth)
+        } else if offsetX < 0 {
+            offsetX = min(0, -revealWidth + translation)
+        }
+    }
+
+    private func dragEnded(_ translation: CGFloat) {
+        withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.82)) {
+            offsetX = translation < -35 ? -revealWidth : 0
+        }
     }
 
     private var deleteButton: some View {
@@ -68,5 +78,44 @@ struct SwipeableSubscriptionCard: View {
         ) ?? .english
 
         return AppText(language: language).delete
+    }
+}
+
+
+/// A pan that starts only when the finger moves more sideways than up or
+/// down, leaving vertical drags to the enclosing ScrollView.
+@available(iOS 18.0, *)
+private struct HorizontalPanGesture: UIGestureRecognizerRepresentable {
+    let onChange: (CGFloat) -> Void
+    let onEnd: (CGFloat) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
+        Coordinator()
+    }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        let translation = recognizer.translation(in: recognizer.view).x
+        switch recognizer.state {
+        case .changed:
+            onChange(translation)
+        case .ended, .cancelled, .failed:
+            onEnd(translation)
+        default:
+            break
+        }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
+            let velocity = pan.velocity(in: pan.view)
+            return abs(velocity.x) > abs(velocity.y) * 1.2
+        }
     }
 }
