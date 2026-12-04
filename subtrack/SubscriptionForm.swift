@@ -23,14 +23,14 @@ struct SubscriptionFormHeader: View {
     var body: some View {
         // No card around it: a small icon-and-name line, then the price as
         // the one big thing on the screen, since that is what gets typed.
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                BrandMarkView(name: name, size: 34)
-                    .animation(.easeInOut(duration: 0.25), value: name)
+        VStack(spacing: 8) {
+            icon
+                .padding(.bottom, 2)
 
+            HStack(spacing: 8) {
                 nameField
                     .fixedSize()
-                    .frame(minWidth: 60, alignment: .leading)
+                    .frame(minWidth: 60)
 
                 if showsEditHints {
                     editHint(for: .name)
@@ -55,13 +55,22 @@ struct SubscriptionFormHeader: View {
                     .foregroundStyle(theme.secondaryText)
                 }
 
-                TextField(t.pricePlaceholder, text: $priceText)
-                    .keyboardType(.decimalPad)
-                    .font(.system(size: 50, weight: .semibold, design: .rounded))
+                // A fixed-size TextField is as wide as its placeholder even
+                // when the value is shorter ("87" vs "0,00"), which left a gap
+                // before the pencil. A hidden copy of the text sets the width.
+                Text(priceText.isEmpty ? t.pricePlaceholder : priceText)
+                    .font(priceFont)
                     .monospacedDigit()
-                    .foregroundStyle(theme.primaryText)
-                    .focused(focus, equals: .price)
-                    .fixedSize()
+                    .padding(.trailing, 2)
+                    .hidden()
+                    .overlay {
+                        TextField(t.pricePlaceholder, text: $priceText)
+                            .keyboardType(.decimalPad)
+                            .font(priceFont)
+                            .monospacedDigit()
+                            .foregroundStyle(theme.primaryText)
+                            .focused(focus, equals: .price)
+                    }
 
                 if showsEditHints {
                     editHint(for: .price)
@@ -75,8 +84,26 @@ struct SubscriptionFormHeader: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
+        .padding(.top, 4)
+    }
+
+    private var priceFont: Font {
+        .system(size: 50, weight: .semibold, design: .rounded)
+    }
+
+    /// The service's icon, large, over a soft blurred copy of itself: the
+    /// one bit of colour on the sheet comes from the icon, not from a card.
+    private var icon: some View {
+        BrandMarkView(name: name, size: 60)
+            .background {
+                BrandMarkView(name: name, size: 60)
+                    .blur(radius: 22)
+                    .opacity(0.45)
+                    .scaleEffect(1.15)
+                    .offset(y: 6)
+            }
+            .shadow(color: .black.opacity(0.25), radius: 8, y: 4)
+            .animation(.easeInOut(duration: 0.25), value: name)
     }
 
     private var nameField: some View {

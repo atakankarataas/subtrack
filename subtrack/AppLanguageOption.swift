@@ -312,6 +312,17 @@ struct AppText {
         language == .english ? "Popular" : "Popüler"
     }
 
+    func upcomingGroup(_ group: UpcomingGroup) -> String {
+        switch group {
+        case .withinThreeDays:
+            return language == .english ? "Next 3 days" : "3 gün içinde"
+        case .withinWeek:
+            return language == .english ? "This week" : "Bu hafta"
+        case .later:
+            return language == .english ? "Later" : "Daha sonra"
+        }
+    }
+
     func renewsOn(_ date: String) -> String {
         language == .english ? "Renews \(date)" : "\(date) tarihinde yenilenir"
     }

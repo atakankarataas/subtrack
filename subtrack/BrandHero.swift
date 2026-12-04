@@ -31,8 +31,11 @@ struct SheetTopBar: View {
                 circleButton("xmark", action: onClose)
             }
         }
-        .padding(.horizontal, 16)
-        .frame(height: 56)
+        .padding(.horizontal, 20)
+        .frame(height: 50)
+        // Room under the drag indicator, so the close button doesn't sit
+        // against the sheet's top edge.
+        .padding(.top, 10)
     }
 
     private func circleButton(_ symbol: String, action: @escaping () -> Void) -> some View {

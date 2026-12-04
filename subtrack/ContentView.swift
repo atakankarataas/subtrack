@@ -56,6 +56,24 @@ struct ContentView: View {
         }
     }
 
+    /// The list split by how soon each payment is: next 3 days, the rest
+    /// of the week, later. Empty groups are left out.
+    var groupedSubscriptions: [(group: UpcomingGroup, items: [Subscription])] {
+        let today = Calendar.current.startOfDay(for: Date())
+        let buckets = Dictionary(grouping: filteredSubscriptions) { subscription in
+            let days = Calendar.current.dateComponents(
+                [.day],
+                from: today,
+                to: Calendar.current.startOfDay(for: subscription.nextPaymentDate)
+            ).day ?? 0
+            return UpcomingGroup(daysUntil: days)
+        }
+        return UpcomingGroup.allCases.compactMap { group in
+            guard let items = buckets[group], !items.isEmpty else { return nil }
+            return (group, items)
+        }
+    }
+
     var monthlyTotal: Double {
         subscriptions.reduce(0) { total, subscription in
             let displayedPrice = CurrencyHelper.convert(
@@ -80,6 +98,10 @@ struct ContentView: View {
 
                     summaryCard
 
+                    if !subscriptions.isEmpty {
+                        ratesLine
+                    }
+
                     if subscriptions.isEmpty {
                         emptyStateCard
                     } else {
@@ -88,9 +110,10 @@ struct ContentView: View {
                         if filteredSubscriptions.isEmpty {
                             noResultsCard
                         } else {
-                            listHeader
+                            ForEach(groupedSubscriptions, id: \.group) { section in
+                                sectionHeader(section.group, count: section.items.count)
 
-                            ForEach(filteredSubscriptions) { subscription in
+                            ForEach(section.items) { subscription in
                                 SwipeableSubscriptionCard(
                                     subscription: subscription,
                                     onDelete: {
@@ -109,14 +132,13 @@ struct ContentView: View {
                                     )
                                 )
                             }
+                            }
                         }
-
-                        ratesFootnote
                     }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
-                .padding(.bottom, 90)
+                .padding(.bottom, 24)
                 .animation(.easeInOut(duration: 0.2), value: filteredSubscriptions.count)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -352,24 +374,26 @@ struct ContentView: View {
         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 
-    private var listHeader: some View {
+    private func sectionHeader(_ group: UpcomingGroup, count: Int) -> some View {
         HStack {
-            Text(t.upcoming)
+            Text(t.upcomingGroup(group))
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(theme.secondaryText)
 
             Spacer()
 
-            Text("\(filteredSubscriptions.count)")
+            Text("\(count)")
                 .font(.footnote)
                 .monospacedDigit()
                 .foregroundStyle(theme.secondaryText)
         }
         .padding(.horizontal, 4)
-        .padding(.top, 8)
+        .padding(.top, 10)
     }
 
-    private var ratesFootnote: some View {
+    /// Today's rates right under the totals they are used for, so a long
+    /// list never pushes them out of sight.
+    private var ratesLine: some View {
         HStack(spacing: 4) {
             Text(rateText.isEmpty ? t.loadingRates : rateText)
             if !rateText.isEmpty && usesCachedRates {
@@ -381,8 +405,9 @@ struct ContentView: View {
         .foregroundStyle(theme.secondaryText.opacity(0.8))
         .lineLimit(1)
         .minimumScaleFactor(0.7)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 2)
+        .padding(.bottom, 8)
     }
 
     private var noResultsCard: some View {
@@ -450,7 +475,19 @@ struct ContentView: View {
         .accessibilityLabel(t.addSubscription)
         .buttonStyle(PressableButtonStyle(pressedScale: 0.96))
         .frame(maxWidth: .infinity)
+        .padding(.top, 28)
         .padding(.bottom, 10)
+        // Cards scrolling under the button fade out instead of showing
+        // through around it.
+        .background(
+            LinearGradient(
+                colors: [theme.background.opacity(0), theme.background.opacity(0.92), theme.background],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea(edges: .bottom)
+            .allowsHitTesting(false)
+        )
     }
 
     /// Rolls anything whose payment date has passed on to its next cycle.
@@ -528,6 +565,23 @@ struct ContentView: View {
         } catch {
             modelContext.rollback()
             operationError = t.deleteError
+        }
+    }
+}
+
+/// How soon a payment is, for the sections of the list.
+enum UpcomingGroup: CaseIterable {
+    case withinThreeDays
+    case withinWeek
+    case later
+
+    init(daysUntil days: Int) {
+        if days <= 3 {
+            self = .withinThreeDays
+        } else if days <= 7 {
+            self = .withinWeek
+        } else {
+            self = .later
         }
     }
 }

@@ -61,7 +61,7 @@ struct SubscriptionDetailView: View {
 
     var body: some View {
         ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: 14) {
                     SubscriptionFormHeader(
                         name: $name,
                         priceText: $priceText,
@@ -183,7 +183,7 @@ struct SubscriptionDetailView: View {
             Label(t.deleteSubscription, systemImage: "trash")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.red)
-                .padding(.vertical, 10)
+                .padding(.vertical, 6)
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
         }
