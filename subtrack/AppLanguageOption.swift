@@ -1,0 +1,254 @@
+import Foundation
+
+enum AppLanguageOption: String, CaseIterable, Identifiable {
+    case english = "en"
+    case turkish = "tr"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .english: return "English"
+        case .turkish: return "Türkçe"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .english: return "globe"
+        case .turkish: return "flag.fill"
+        }
+    }
+}
+
+struct AppText {
+    let language: AppLanguageOption
+
+    var loadingRates: String {
+        language == .english ? "Loading rates..." : "Kurlar yükleniyor..."
+    }
+
+    var cachedRates: String {
+        language == .english ? "Cached rates" : "Kayıtlı kurlar"
+    }
+
+    var notifications: String {
+        language == .english ? "Notifications" : "Bildirimler"
+    }
+
+    var notificationsEnabled: String {
+        language == .english ? "Reminders are enabled" : "Hatırlatmalar açık"
+    }
+
+    var notificationsDisabled: String {
+        language == .english ? "Notifications are disabled" : "Bildirimler kapalı"
+    }
+
+    var notificationPermissionNotRequested: String {
+        language == .english ? "Permission will be requested when you add a reminder" : "Bir hatırlatma eklediğinde izin istenecek"
+    }
+
+    var openSettings: String {
+        language == .english ? "Open Settings" : "Ayarları Aç"
+    }
+
+    var enable: String {
+        language == .english ? "Enable" : "Etkinleştir"
+    }
+
+    var errorTitle: String {
+        language == .english ? "Something went wrong" : "Bir sorun oluştu"
+    }
+
+    var saveError: String {
+        language == .english ? "The subscription couldn't be saved. Please try again." : "Abonelik kaydedilemedi. Lütfen tekrar dene."
+    }
+
+    var updateError: String {
+        language == .english ? "The changes couldn't be saved. Please try again." : "Değişiklikler kaydedilemedi. Lütfen tekrar dene."
+    }
+
+    var deleteError: String {
+        language == .english ? "The subscription couldn't be deleted. Please try again." : "Abonelik silinemedi. Lütfen tekrar dene."
+    }
+
+    var ok: String {
+        language == .english ? "OK" : "Tamam"
+    }
+
+    var thisMonth: String {
+        language == .english ? "This Month" : "Bu Ay"
+    }
+
+    var active: String {
+        language == .english ? "Active" : "Aktif"
+    }
+
+    var yearly: String {
+        language == .english ? "Yearly" : "Yıllık"
+    }
+
+    var searchSubscriptions: String {
+        language == .english ? "Search subscriptions" : "Abonelik ara"
+    }
+
+    var noSubscriptions: String {
+        language == .english ? "No subscriptions yet" : "Henüz abonelik yok"
+    }
+
+    var emptyDescription: String {
+        language == .english
+        ? "Add subscriptions like Spotify, Apple, and ChatGPT to track your monthly spending."
+        : "Spotify, Apple, ChatGPT gibi aboneliklerini ekleyip aylık harcamalarını takip etmeye başla."
+    }
+
+    var addFirstSubscription: String {
+        language == .english ? "Add First Subscription" : "İlk Aboneliği Ekle"
+    }
+
+    var addSubscription: String {
+        language == .english ? "Add Subscription" : "Abonelik Ekle"
+    }
+
+    var newSubscription: String {
+        language == .english ? "New Subscription" : "Yeni Abonelik"
+    }
+
+    var addSubscriptionDescription: String {
+        language == .english
+        ? "Fill in the details and start tracking."
+        : "Bilgileri doldur ve takibe başla."
+    }
+
+    var edit: String {
+        language == .english ? "Edit" : "Düzenle"
+    }
+
+    var done: String {
+        language == .english ? "Done" : "Bitti"
+    }
+
+    var cancel: String {
+        language == .english ? "Cancel" : "İptal"
+    }
+
+    var name: String {
+        language == .english ? "Name" : "Ad"
+    }
+
+    var price: String {
+        language == .english ? "Price" : "Fiyat"
+    }
+
+    var currency: String {
+        language == .english ? "Currency" : "Para Birimi"
+    }
+
+    var period: String {
+        language == .english ? "Period" : "Periyot"
+    }
+
+    var nextPayment: String {
+        language == .english ? "Next payment" : "Sonraki ödeme"
+    }
+
+    var reminder: String {
+        language == .english ? "Reminder" : "Hatırlatma"
+    }
+
+    var deleteSubscription: String {
+        language == .english ? "Delete Subscription" : "Aboneliği Sil"
+    }
+
+    var deleteSubscriptionTitle: String {
+        language == .english ? "Delete Subscription?" : "Aboneliği Sil?"
+    }
+
+    var delete: String {
+        language == .english ? "Delete" : "Sil"
+    }
+
+    var appearance: String {
+        language == .english ? "Appearance" : "Görünüm"
+    }
+
+    var languageTitle: String {
+        language == .english ? "Language" : "Dil"
+    }
+
+    var displayCurrencyTitle: String {
+        language == .english ? "Display Currency" : "Görüntüleme Para Birimi"
+    }
+
+    var settings: String {
+        language == .english ? "Settings" : "Ayarlar"
+    }
+
+    var themeTitle: String {
+        language == .english ? "Theme" : "Tema"
+    }
+
+    var upcoming: String {
+        language == .english ? "Upcoming" : "Yaklaşan"
+    }
+
+    var noResults: String {
+        language == .english ? "No matches" : "Sonuç yok"
+    }
+
+    var popular: String {
+        language == .english ? "Popular" : "Popüler"
+    }
+
+    func renewsOn(_ date: String) -> String {
+        language == .english ? "Renews \(date)" : "\(date) tarihinde yenilenir"
+    }
+
+    func noResultsDescription(_ query: String) -> String {
+        language == .english
+        ? "Nothing matches “\(query)”."
+        : "“\(query)” ile eşleşen abonelik yok."
+    }
+
+    /// Relative wording for the next payment, used on the subscription cards.
+    func daysRemaining(_ days: Int) -> String {
+        if days < 0 {
+            return language == .english ? "Overdue" : "Geçti"
+        }
+
+        if days == 0 {
+            return language == .english ? "Today" : "Bugün"
+        }
+
+        if days == 1 {
+            return language == .english ? "Tomorrow" : "Yarın"
+        }
+
+        return language == .english ? "\(days) days left" : "\(days) gün kaldı"
+    }
+
+    func deleteSubscriptionMessage(_ name: String) -> String {
+        language == .english
+        ? "\(name) will be permanently deleted."
+        : "\(name) aboneliği kalıcı olarak silinecek."
+    }
+
+    func daysBefore(_ day: Int) -> String {
+        if language == .turkish {
+            return "\(day) gün"
+        }
+
+        return day == 1 ? "1 day" : "\(day) days"
+    }
+
+    func billingCycle(_ cycle: BillingCycle) -> String {
+        switch cycle {
+        case .weekly:
+            return language == .english ? "Weekly" : "Haftalık"
+        case .monthly:
+            return language == .english ? "Monthly" : "Aylık"
+        case .yearly:
+            return language == .english ? "Yearly" : "Yıllık"
+        }
+    }
+}
