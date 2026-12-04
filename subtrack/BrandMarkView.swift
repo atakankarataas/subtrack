@@ -2,12 +2,20 @@ import SwiftUI
 
 /// The square mark shown next to every subscription.
 ///
-/// Drawn locally from `BrandCatalog`, so it is sharp at any size, needs no
-/// network round-trip, never flickers in and never leaks the list of services
-/// somebody subscribes to.
+/// Shows the service's real app icon when one can be found (see
+/// `BrandIconService`), and otherwise — or until it has loaded — a tile drawn
+/// locally from `BrandCatalog`, so there is never an empty square.
 struct BrandMarkView: View {
     let name: String
     var size: CGFloat = 44
+
+    @AppStorage(BrandIconService.enabledDefaultsKey) private var fetchesIcons = true
+    @State private var remoteIcon: UIImage?
+    @State private var loadedKey: String?
+
+    private var request: BrandIconRequest {
+        BrandIconRequest(name: name)
+    }
 
     private var mark: BrandMark {
         BrandCatalog.mark(for: name)
@@ -17,7 +25,66 @@ struct BrandMarkView: View {
         RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
     }
 
+    /// Prefer the memory cache so rows that scroll back in show the real icon
+    /// on their first frame instead of flashing the fallback tile.
+    private var icon: UIImage? {
+        guard fetchesIcons else { return nil }
+        if loadedKey == request.key, let remoteIcon { return remoteIcon }
+        return BrandIconService.cachedImage(for: request)
+    }
+
     var body: some View {
+        Group {
+            if let icon {
+                Image(uiImage: icon)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: size, height: size)
+                    .background(.white)
+                    .clipShape(shape)
+                    .overlay {
+                        shape.strokeBorder(.black.opacity(0.08), lineWidth: max(size * 0.012, 0.5))
+                    }
+                    .shadow(color: .black.opacity(0.12), radius: size * 0.1, y: size * 0.05)
+                    .transition(.opacity)
+            } else {
+                localTile
+                    .transition(.opacity)
+            }
+        }
+        .frame(width: size, height: size)
+        .animation(.easeOut(duration: 0.2), value: icon != nil)
+        .task(id: fetchesIcons ? request.key : "") {
+            await loadIcon()
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func loadIcon() async {
+        let request = request
+        guard fetchesIcons, request.isEligible else {
+            remoteIcon = nil
+            loadedKey = nil
+            return
+        }
+
+        if BrandIconService.cachedImage(for: request) != nil { return }
+
+        // The add screen re-renders on every keystroke; wait until typing
+        // pauses so "S", "Sp", "Spo"… do not each hit the network.
+        // `.task(id:)` cancels this sleep when the name changes again.
+        try? await Task.sleep(for: .milliseconds(450))
+        guard !Task.isCancelled else { return }
+
+        let image = await BrandIconService.shared.icon(for: request)
+        guard !Task.isCancelled else { return }
+
+        remoteIcon = image
+        loadedKey = request.key
+    }
+
+    private var localTile: some View {
         shape
             .fill(mark.gradient)
             .overlay {
@@ -37,7 +104,6 @@ struct BrandMarkView: View {
             }
             .frame(width: size, height: size)
             .shadow(color: mark.tint.opacity(0.32), radius: size * 0.14, y: size * 0.07)
-            .accessibilityHidden(true)
     }
 
     @ViewBuilder

@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var currentLanguage = AppLanguageOption.english
     @State private var currentDisplayCurrency = DisplayCurrencyOption.tryCurrency
     @State private var notificationState = NotificationAuthorizationState.notDetermined
+    @AppStorage(BrandIconService.enabledDefaultsKey) private var fetchesBrandIcons = true
 
     private var theme: AppThemeOption {
         currentTheme
@@ -100,6 +101,8 @@ struct SettingsView: View {
                     }
 
                     notificationStatusCard
+
+                    brandIconsCard
 
                     VStack(spacing: 8) {
                         sectionTitle(t.languageTitle)
@@ -192,6 +195,45 @@ struct SettingsView: View {
                 .buttonStyle(.bordered)
                 .tint(theme.accent)
             }
+        }
+        .padding(14)
+        .background(theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .shadow(color: theme.shadow, radius: 6, y: 3)
+    }
+
+    private var brandIconsCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "app.badge.fill")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(fetchesBrandIcons ? theme.accent : theme.secondaryText)
+                .frame(width: 38, height: 38)
+                .background(theme.subtleFill)
+                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t.brandIcons)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(theme.primaryText)
+
+                Text(t.brandIconsDescription)
+                    .font(.caption2)
+                    .foregroundStyle(theme.secondaryText)
+                    .lineLimit(2)
+            }
+
+            Spacer(minLength: 8)
+
+            Toggle("", isOn: $fetchesBrandIcons)
+                .labelsHidden()
+                .tint(theme.accent)
+                .onChange(of: fetchesBrandIcons) { _, isOn in
+                    HapticManager.selection()
+                    if !isOn {
+                        Task { await BrandIconService.shared.clearCache() }
+                    }
+                }
         }
         .padding(14)
         .background(theme.card)

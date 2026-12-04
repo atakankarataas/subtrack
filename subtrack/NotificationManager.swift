@@ -2,16 +2,25 @@ import Foundation
 import UserNotifications
 import SwiftData
 
+/// Owns every local notification the app schedules.
+///
+/// The app only ever schedules payment reminders, so instead of trying to diff
+/// individual requests it rebuilds the whole pending set from the database on
+/// each change. That keeps reminders correct after edits, deletes, renewals,
+/// language/currency changes and upgrades from older versions whose
+/// identifiers can no longer be reconstructed.
 @MainActor
 struct NotificationManager {
-    /// Leave a few slots free for notifications the app may add in the future.
-    /// Candidates are chosen globally by date so the system limit is shared
-    /// fairly between all subscriptions instead of being consumed by one item.
+    /// iOS keeps at most 64 pending requests per app. Leave a little headroom.
+    /// Candidates are chosen globally by date so the limit is shared fairly
+    /// between all subscriptions instead of being consumed by one item.
     private static let maximumPendingReminders = 60
+    private static let identifierPrefix = "subtrack.reminder."
+    private static let reminderHour = 10
     private static var queuedOperation: Task<Void, Never>?
 
     static func authorizationState() async -> NotificationAuthorizationState {
-        let settings = await UNUserNotificationCenter.current().settings()
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
 
         switch settings.authorizationStatus {
         case .authorized, .provisional, .ephemeral:
@@ -37,8 +46,10 @@ struct NotificationManager {
             return false
         case .notDetermined:
             do {
+                // No badge: the app never sets one, so asking for it only makes
+                // the permission prompt look more invasive.
                 return try await UNUserNotificationCenter.current()
-                    .requestAuthorization(options: [.alert, .sound, .badge])
+                    .requestAuthorization(options: [.alert, .sound])
             } catch {
                 print("Notification permission error: \(error.localizedDescription)")
                 return false
@@ -55,88 +66,61 @@ struct NotificationManager {
         }
     }
 
+    /// Replaces every pending reminder with a fresh set built from `subscriptions`.
+    /// Must be given the complete list, not a subset.
     static func rescheduleNotifications(for subscriptions: [Subscription]) {
-        let requests = buildRequests(for: subscriptions)
-        let identities = subscriptions.map(notificationIdentity)
+        // Snapshot on the main actor before any suspension point, so a model
+        // deleted while the operation waits in the queue is never touched.
+        let snapshots = subscriptions.map(ReminderSnapshot.init)
+        let liveKeys = Set(snapshots.map(\.key))
 
         enqueue {
-            await replaceAllManagedNotifications(matching: identities, with: requests)
+            await replaceAllReminders(with: snapshots, liveKeys: liveKeys)
         }
     }
 
-    static func removeNotifications(for subscription: Subscription) {
-        let identity = notificationIdentity(for: subscription)
-
-        enqueue {
-            await replaceNotifications(matching: identity, with: [])
-        }
-    }
-
-    /// Serializes notification changes. Without this, a slower edit/delete
-    /// operation can finish after a newer one and restore stale reminders.
+    /// Serializes notification changes. Without this, a slower operation can
+    /// finish after a newer one and restore stale reminders.
     private static func enqueue(_ operation: @escaping @MainActor () async -> Void) {
         let previous = queuedOperation
 
         queuedOperation = Task { @MainActor in
             _ = await previous?.value
-            guard !Task.isCancelled else { return }
             await operation()
         }
     }
 
-    private static func replaceNotifications(
-        matching identity: NotificationIdentity,
-        with requests: [UNNotificationRequest]
+    private static func replaceAllReminders(
+        with snapshots: [ReminderSnapshot],
+        liveKeys: Set<String>
     ) async {
         let center = UNUserNotificationCenter.current()
-        let pending = await center.pendingNotificationRequests()
+
+        // Everything pending belongs to us, including identifiers written by
+        // older app versions that we can no longer recompute. Clearing all of
+        // them is what stops upgraded installs from getting duplicate reminders.
+        center.removeAllPendingNotificationRequests()
+
+        // Delivered reminders stay in Notification Center so opening the app
+        // does not wipe what the user has not read yet. Only remove the ones
+        // for subscriptions that no longer exist, plus legacy-format leftovers.
         let delivered = await center.deliveredNotifications()
-        let pendingIdentifiers = pending.map(\.identifier).filter(identity.matches)
-        let deliveredIdentifiers = delivered.map(\.request.identifier).filter(identity.matches)
-
-        if !pendingIdentifiers.isEmpty {
-            center.removePendingNotificationRequests(withIdentifiers: pendingIdentifiers)
-        }
-
-        if !deliveredIdentifiers.isEmpty {
-            center.removeDeliveredNotifications(withIdentifiers: deliveredIdentifiers)
-        }
-
-        for request in requests {
-            do {
-                try await center.add(request)
-            } catch {
-                print("Notification scheduling error: \(error.localizedDescription)")
+        let staleDelivered = delivered
+            .map(\.request.identifier)
+            .filter { identifier in
+                guard let key = subscriptionKey(fromIdentifier: identifier) else {
+                    return true
+                }
+                return !liveKeys.contains(key)
             }
-        }
-    }
 
-    private static func replaceAllManagedNotifications(
-        matching identities: [NotificationIdentity],
-        with requests: [UNNotificationRequest]
-    ) async {
-        let center = UNUserNotificationCenter.current()
-        let pending = await center.pendingNotificationRequests()
-        let delivered = await center.deliveredNotifications()
-
-        let isManaged: (String) -> Bool = { identifier in
-            identifier.contains("-notification-") || identities.contains { $0.matches(identifier) }
-        }
-
-        let pendingIdentifiers = pending.map(\.identifier).filter(isManaged)
-        let deliveredIdentifiers = delivered.map(\.request.identifier).filter(isManaged)
-
-        if !pendingIdentifiers.isEmpty {
-            center.removePendingNotificationRequests(withIdentifiers: pendingIdentifiers)
-        }
-
-        if !deliveredIdentifiers.isEmpty {
-            center.removeDeliveredNotifications(withIdentifiers: deliveredIdentifiers)
+        if !staleDelivered.isEmpty {
+            center.removeDeliveredNotifications(withIdentifiers: staleDelivered)
         }
 
         guard await authorizationState() == .enabled else { return }
 
-        for request in requests {
+        for request in buildRequests(for: snapshots) {
             do {
                 try await center.add(request)
             } catch {
@@ -145,58 +129,77 @@ struct NotificationManager {
         }
     }
 
-    private static func buildRequests(for subscriptions: [Subscription]) -> [UNNotificationRequest] {
-        let language = currentLanguage()
-        var candidates: [ScheduledReminder] = []
+    private static func buildRequests(for snapshots: [ReminderSnapshot]) -> [UNNotificationRequest] {
+        let calendar = Calendar.current
+        let now = Date()
+        var candidates: [ReminderCandidate] = []
 
-        for subscription in subscriptions {
-            let days = Set(subscription.notificationDays).sorted()
+        for snapshot in snapshots {
+            let days = Set(snapshot.notificationDays).sorted()
             guard !days.isEmpty else { continue }
 
-            let prefix = identifierPrefix(for: subscription)
-            let paymentDates = RenewalService.upcomingDates(
-                for: subscription,
-                count: schedulingCycleCount(for: subscription.billingCycleEnum)
-            )
-
-            for (cycle, paymentDate) in paymentDates.enumerated() {
+            for (cycle, paymentDate) in snapshot.paymentDates.enumerated() {
                 for day in days {
-                    guard let reminderDay = Calendar.current.date(
-                        byAdding: .day,
-                        value: -day,
-                        to: paymentDate
-                    ) else { continue }
+                    guard let reminderDay = calendar.date(byAdding: .day, value: -day, to: paymentDate) else {
+                        continue
+                    }
 
-                    let content = UNMutableNotificationContent()
-                    content.title = notificationTitle(for: subscription, language: language)
-                    content.body = notificationBody(for: subscription, day: day, language: language)
-                    content.sound = .default
-
-                    var components = Calendar.current.dateComponents([.year, .month, .day], from: reminderDay)
-                    components.hour = 10
+                    var components = calendar.dateComponents([.year, .month, .day], from: reminderDay)
+                    components.hour = reminderHour
                     components.minute = 0
 
-                    guard let scheduledDate = Calendar.current.date(from: components),
-                          scheduledDate > Date() else { continue }
+                    guard let fireDate = calendar.date(from: components), fireDate > now else { continue }
 
-                    let request = UNNotificationRequest(
-                        identifier: "\(prefix)\(day)-\(cycle)",
-                        content: content,
-                        trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+                    candidates.append(
+                        ReminderCandidate(
+                            fireDate: fireDate,
+                            components: components,
+                            snapshot: snapshot,
+                            day: day,
+                            cycle: cycle
+                        )
                     )
-
-                    candidates.append(ScheduledReminder(date: scheduledDate, request: request))
                 }
             }
         }
 
+        // Build notification content only for the reminders that will actually
+        // be scheduled, instead of for hundreds of discarded candidates.
+        let language = currentLanguage()
+        let displayCurrency = currentDisplayCurrency()
+
         return candidates
-            .sorted { $0.date < $1.date }
+            .sorted { $0.fireDate < $1.fireDate }
             .prefix(maximumPendingReminders)
-            .map(\.request)
+            .map { candidate in
+                let content = UNMutableNotificationContent()
+                content.title = notificationTitle(for: candidate.snapshot, language: language)
+                content.body = notificationBody(
+                    for: candidate.snapshot,
+                    day: candidate.day,
+                    language: language,
+                    displayCurrency: displayCurrency
+                )
+                content.sound = .default
+                content.threadIdentifier = candidate.snapshot.key
+                content.userInfo = ["subscriptionKey": candidate.snapshot.key]
+
+                return UNNotificationRequest(
+                    identifier: "\(identifierPrefix)\(candidate.snapshot.key).\(candidate.day).\(candidate.cycle)",
+                    content: content,
+                    trigger: UNCalendarNotificationTrigger(dateMatching: candidate.components, repeats: false)
+                )
+            }
+    }
+
+    private static func subscriptionKey(fromIdentifier identifier: String) -> String? {
+        guard identifier.hasPrefix(identifierPrefix) else { return nil }
+        let rest = identifier.dropFirst(identifierPrefix.count)
+        return rest.split(separator: ".").first.map(String.init)
     }
 
     private static func schedulingCycleCount(for cycle: BillingCycle) -> Int {
+        // Date math only; content is built for the first 60 reminders alone.
         switch cycle {
         case .weekly: return 104
         case .monthly: return 24
@@ -204,46 +207,42 @@ struct NotificationManager {
         }
     }
 
-    /// Shared by scheduling and removal so every reminder belonging to a
-    /// subscription can be found, whichever reminder days it used to have.
-    private static func identifierPrefix(for subscription: Subscription) -> String {
-        "\(subscription.persistentModelID)-notification-"
-    }
-
-    private static func notificationIdentity(for subscription: Subscription) -> NotificationIdentity {
-        let modelID = "\(subscription.persistentModelID)"
-
-        return NotificationIdentity(
-            currentPrefix: "\(modelID)-notification-",
-            legacyIdentifiers: Set([1, 3, 7].map { "\(modelID)-\($0)" })
-        )
-    }
-
     private static func currentLanguage() -> AppLanguageOption {
         let rawValue = UserDefaults.standard.string(forKey: "selectedLanguage") ?? AppLanguageOption.english.rawValue
         return AppLanguageOption(rawValue: rawValue) ?? .english
     }
 
-    private static func notificationTitle(for subscription: Subscription, language: AppLanguageOption) -> String {
+    private static func currentDisplayCurrency() -> String {
+        let stored = UserDefaults.standard.string(forKey: "selectedDisplayCurrency")
+            ?? DisplayCurrencyOption.tryCurrency.rawValue
+        return DisplayCurrencyOption.validatedCode(stored)
+    }
+
+    private static func notificationTitle(for snapshot: ReminderSnapshot, language: AppLanguageOption) -> String {
         switch language {
         case .english:
-            return "\(subscription.name) is renewing"
+            return "\(snapshot.name) is renewing"
         case .turkish:
-            return "\(subscription.name) yenileniyor"
+            return "\(snapshot.name) yenileniyor"
         }
     }
 
-    private static func notificationBody(for subscription: Subscription, day: Int, language: AppLanguageOption) -> String {
-        let storedCurrency = UserDefaults.standard.string(forKey: "selectedDisplayCurrency")
-            ?? DisplayCurrencyOption.tryCurrency.rawValue
-        let displayCurrency = DisplayCurrencyOption.validatedCode(storedCurrency)
-        let displayedPrice = CurrencyHelper.convert(
-            subscription.price,
-            from: subscription.currency,
-            to: displayCurrency
-        )
-        let approximation = subscription.currency == displayCurrency ? "" : "≈ "
-        let priceText = approximation + CurrencyHelper.format(displayedPrice, currency: displayCurrency)
+    private static func notificationBody(
+        for snapshot: ReminderSnapshot,
+        day: Int,
+        language: AppLanguageOption,
+        displayCurrency: String
+    ) -> String {
+        // Show the amount in the currency the subscription is actually billed
+        // in: that is what will leave the account. A converted figure is only
+        // added as a hint when the user views totals in another currency.
+        let billedText = CurrencyHelper.format(snapshot.price, currency: snapshot.currency)
+        var priceText = billedText
+
+        if snapshot.currency != displayCurrency {
+            let converted = CurrencyHelper.convert(snapshot.price, from: snapshot.currency, to: displayCurrency)
+            priceText += " (≈ \(CurrencyHelper.format(converted, currency: displayCurrency)))"
+        }
 
         switch language {
         case .english:
@@ -254,11 +253,62 @@ struct NotificationManager {
             }
         case .turkish:
             if day == 1 {
-                return "Yarın \(priceText) ödeme var."
+                return "Yarın \(priceText) ödemen var."
             } else {
-                return "\(day) gün sonra \(priceText) ödeme var."
+                return "\(day) gün sonra \(priceText) ödemen var."
             }
         }
+    }
+
+    /// A value copy of everything needed to schedule a subscription's reminders.
+    fileprivate struct ReminderSnapshot {
+        let key: String
+        let name: String
+        let price: Double
+        let currency: String
+        let notificationDays: [Int]
+        let paymentDates: [Date]
+
+        init(_ subscription: Subscription) {
+            key = NotificationManager.stableKey(for: subscription)
+            name = subscription.name
+            price = subscription.price
+            currency = subscription.currency
+            notificationDays = subscription.notificationDays
+            paymentDates = subscription.notificationDays.isEmpty
+                ? []
+                : RenewalService.upcomingDates(
+                    for: subscription,
+                    count: NotificationManager.schedulingCycleCount(for: subscription.billingCycleEnum)
+                )
+        }
+    }
+
+    private struct ReminderCandidate {
+        let fireDate: Date
+        let components: DateComponents
+        let snapshot: ReminderSnapshot
+        let day: Int
+        let cycle: Int
+    }
+
+    /// A short identifier for a subscription that survives app relaunches.
+    ///
+    /// `"\(persistentModelID)"` is a debug description, not an API: its format
+    /// is not guaranteed and it can embed values that change between launches.
+    /// The encoded identifier is the stable, documented representation.
+    fileprivate static func stableKey(for subscription: Subscription) -> String {
+        let data = (try? JSONEncoder().encode(subscription.persistentModelID))
+            ?? Data(String(describing: subscription.persistentModelID).utf8)
+
+        // FNV-1a, 64 bit: deterministic across launches, unlike `hashValue`.
+        var hash: UInt64 = 0xcbf29ce484222325
+        for byte in data {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x100000001b3
+        }
+
+        return String(hash, radix: 36)
     }
 }
 
@@ -266,38 +316,4 @@ enum NotificationAuthorizationState: Equatable {
     case notDetermined
     case enabled
     case disabled
-}
-
-private struct ScheduledReminder {
-    let date: Date
-    let request: UNNotificationRequest
-}
-
-private struct NotificationIdentity: Sendable {
-    let currentPrefix: String
-    let legacyIdentifiers: Set<String>
-
-    func matches(_ identifier: String) -> Bool {
-        identifier.hasPrefix(currentPrefix) || legacyIdentifiers.contains(identifier)
-    }
-}
-
-private extension UNUserNotificationCenter {
-    func settings() async -> UNNotificationSettings {
-        await withCheckedContinuation { continuation in
-            getNotificationSettings { continuation.resume(returning: $0) }
-        }
-    }
-
-    func pendingNotificationRequests() async -> [UNNotificationRequest] {
-        await withCheckedContinuation { continuation in
-            getPendingNotificationRequests { continuation.resume(returning: $0) }
-        }
-    }
-
-    func deliveredNotifications() async -> [UNNotification] {
-        await withCheckedContinuation { continuation in
-            getDeliveredNotifications { continuation.resume(returning: $0) }
-        }
-    }
 }

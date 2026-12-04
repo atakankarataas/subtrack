@@ -10,7 +10,8 @@ struct RenewalService {
     /// search loop if a subscription carries an unexpected anchor date.
     private static let maximumCycles = 2_600
 
-    /// Rolls every overdue subscription forward and reschedules its reminders.
+    /// Rolls every overdue subscription forward. Callers reschedule reminders
+    /// afterwards, so a launch does not schedule everything twice.
     /// - Returns: the number of subscriptions that renewed.
     @discardableResult
     static func renewAll(
@@ -38,10 +39,6 @@ struct RenewalService {
             } catch {
                 print("Renewal save error: \(error.localizedDescription)")
             }
-        }
-
-        if !renewed.isEmpty {
-            NotificationManager.rescheduleNotifications(for: subscriptions)
         }
 
         return renewed.count
