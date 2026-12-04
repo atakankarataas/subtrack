@@ -1,6 +1,9 @@
 import Foundation
 import UserNotifications
 import SwiftData
+import os
+
+private let logger = Logger(subsystem: "atakan.subtrack", category: "Notifications")
 
 /// Owns every local notification the app schedules.
 ///
@@ -51,7 +54,7 @@ struct NotificationManager {
                 return try await UNUserNotificationCenter.current()
                     .requestAuthorization(options: [.alert, .sound])
             } catch {
-                print("Notification permission error: \(error.localizedDescription)")
+                logger.error("Permission error: \(error.localizedDescription, privacy: .public)")
                 return false
             }
         }
@@ -62,7 +65,7 @@ struct NotificationManager {
             let subscriptions = try context.fetch(FetchDescriptor<Subscription>())
             rescheduleNotifications(for: subscriptions)
         } catch {
-            print("Notification fetch error: \(error.localizedDescription)")
+            logger.error("Fetch error: \(error.localizedDescription, privacy: .public)")
         }
     }
 
@@ -124,9 +127,23 @@ struct NotificationManager {
             do {
                 try await center.add(request)
             } catch {
-                print("Notification scheduling error: \(error.localizedDescription)")
+                logger.error("Scheduling error: \(error.localizedDescription, privacy: .public)")
             }
         }
+
+        #if DEBUG
+        let pending = await center.pendingNotificationRequests()
+        let sample = pending
+            .compactMap { request -> (Date, String)? in
+                guard let date = (request.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() else { return nil }
+                return (date, "\(request.content.title) | \(request.content.body)")
+            }
+            .sorted { $0.0 < $1.0 }
+            .prefix(4)
+            .map { "\($0.0.formatted(date: .abbreviated, time: .shortened)) → \($0.1)" }
+            .joined(separator: "\n")
+        logger.notice("Pending reminders: \(pending.count, privacy: .public)\n\(sample, privacy: .public)")
+        #endif
     }
 
     private static func buildRequests(for snapshots: [ReminderSnapshot]) -> [UNNotificationRequest] {
