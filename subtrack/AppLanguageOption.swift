@@ -229,11 +229,19 @@ struct AppText {
     }
 
     var displayCurrencyTitle: String {
-        language == .english ? "Display Currency" : "Görüntüleme Para Birimi"
+        language == .english ? "Currency" : "Para birimi"
     }
 
     var settings: String {
         language == .english ? "Settings" : "Ayarlar"
+    }
+
+    var general: String {
+        language == .english ? "General" : "Genel"
+    }
+
+    var mode: String {
+        language == .english ? "Mode" : "Mod"
     }
 
     var themeTitle: String {

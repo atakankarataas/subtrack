@@ -38,6 +38,20 @@ enum AppThemeOption: String, CaseIterable, Identifiable {
                 dark: UIColor(red: 0.13, green: 0.13, blue: 0.145, alpha: 1))
     }
 
+    /// Page background with a faint wash of the accent at the top, so the
+    /// theme is felt on the home screen and not only on buttons.
+    var tintedBackground: some View {
+        ZStack {
+            background
+            LinearGradient(
+                colors: [accent.opacity(0.16), accent.opacity(0.04), .clear],
+                startPoint: .top,
+                endPoint: UnitPoint(x: 0.5, y: 0.55)
+            )
+        }
+        .ignoresSafeArea()
+    }
+
     var summary: Color { accent }
 
     var summaryHighlight: Color { accent }

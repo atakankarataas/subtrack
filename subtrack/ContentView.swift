@@ -119,7 +119,7 @@ struct ContentView: View {
                 .animation(.easeInOut(duration: 0.2), value: filteredSubscriptions.count)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(theme.background)
+            .background { theme.tintedBackground }
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
@@ -136,10 +136,8 @@ struct ContentView: View {
             .sheet(isPresented: $showAddSheet) {
                 AddSubscriptionView()
             }
-            .sheet(isPresented: $showSettingsSheet) {
+            .navigationDestination(isPresented: $showSettingsSheet) {
                 SettingsView()
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
             }
             .sheet(item: $selectedSubscription, onDismiss: {
                 // Deleting while the detail sheet is still on screen lets it

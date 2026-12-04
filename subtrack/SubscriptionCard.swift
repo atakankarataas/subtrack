@@ -68,9 +68,9 @@ struct SubscriptionCard: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            BrandMarkView(name: subscription.name, size: 40)
+            BrandMarkView(name: subscription.name, size: 44)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(subscription.name)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(theme.primaryText)
@@ -109,10 +109,10 @@ struct SubscriptionCard: View {
                     }
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 15)
         .background(theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityDescription)
     }
