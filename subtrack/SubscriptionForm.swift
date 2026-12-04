@@ -21,62 +21,59 @@ struct SubscriptionFormHeader: View {
     var showsEditHints = false
 
     var body: some View {
-        // No card around it: the icon on the left, name over price on the
-        // right, so the whole thing reads as one compact unit.
-        VStack(spacing: 12) {
-            HStack(spacing: 16) {
-                icon
+        // No card around it: a small icon-and-name line, then the price as
+        // the one big thing on the screen, since that is what gets typed.
+        VStack(spacing: 8) {
+            icon
+                .padding(.bottom, 2)
 
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 8) {
-                        nameField
-                            .fixedSize()
-                            .frame(minWidth: 60, alignment: .leading)
+            HStack(spacing: 8) {
+                nameField
+                    .fixedSize()
+                    .frame(minWidth: 60)
 
-                        if showsEditHints {
-                            editHint(for: .name)
+                if showsEditHints {
+                    editHint(for: .name)
+                }
+            }
+
+            HStack(spacing: 6) {
+                Menu {
+                    ForEach(DisplayCurrencyOption.allCases) { option in
+                        Button(option.label) {
+                            HapticManager.selection()
+                            currency = option.rawValue
                         }
                     }
+                } label: {
+                    HStack(spacing: 3) {
+                        Text(CurrencyHelper.symbol(for: currency))
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 10, weight: .bold))
+                    }
+                    .font(.system(size: 26, weight: .semibold, design: .rounded))
+                    .foregroundStyle(theme.secondaryText)
+                }
 
-                    HStack(spacing: 6) {
-                        Menu {
-                            ForEach(DisplayCurrencyOption.allCases) { option in
-                                Button(option.label) {
-                                    HapticManager.selection()
-                                    currency = option.rawValue
-                                }
-                            }
-                        } label: {
-                            HStack(spacing: 3) {
-                                Text(CurrencyHelper.symbol(for: currency))
-                                Image(systemName: "chevron.down")
-                                    .font(.system(size: 10, weight: .bold))
-                            }
-                            .font(.system(size: 22, weight: .semibold, design: .rounded))
-                            .foregroundStyle(theme.secondaryText)
-                        }
-
-                        // A fixed-size TextField is as wide as its placeholder even
-                        // when the value is shorter ("87" vs "0,00"), which left a gap
-                        // before the pencil. A hidden copy of the text sets the width.
-                        Text(priceText.isEmpty ? t.pricePlaceholder : priceText)
+                // A fixed-size TextField is as wide as its placeholder even
+                // when the value is shorter ("87" vs "0,00"), which left a gap
+                // before the pencil. A hidden copy of the text sets the width.
+                Text(priceText.isEmpty ? t.pricePlaceholder : priceText)
+                    .font(priceFont)
+                    .monospacedDigit()
+                    .padding(.trailing, 2)
+                    .hidden()
+                    .overlay {
+                        TextField(t.pricePlaceholder, text: $priceText)
+                            .keyboardType(.decimalPad)
                             .font(priceFont)
                             .monospacedDigit()
-                            .padding(.trailing, 2)
-                            .hidden()
-                            .overlay {
-                                TextField(t.pricePlaceholder, text: $priceText)
-                                    .keyboardType(.decimalPad)
-                                    .font(priceFont)
-                                    .monospacedDigit()
-                                    .foregroundStyle(theme.primaryText)
-                                    .focused(focus, equals: .price)
-                            }
-
-                        if showsEditHints {
-                            editHint(for: .price)
-                        }
+                            .foregroundStyle(theme.primaryText)
+                            .focused(focus, equals: .price)
                     }
+
+                if showsEditHints {
+                    editHint(for: .price)
                 }
             }
 
@@ -91,15 +88,15 @@ struct SubscriptionFormHeader: View {
     }
 
     private var priceFont: Font {
-        .system(size: 44, weight: .semibold, design: .rounded)
+        .system(size: 50, weight: .semibold, design: .rounded)
     }
 
     /// The service's icon, large, over a soft blurred copy of itself: the
     /// one bit of colour on the sheet comes from the icon, not from a card.
     private var icon: some View {
-        BrandMarkView(name: name, size: 72)
+        BrandMarkView(name: name, size: 60)
             .background {
-                BrandMarkView(name: name, size: 72)
+                BrandMarkView(name: name, size: 60)
                     .blur(radius: 16)
                     .opacity(0.22)
                     .offset(y: 4)
@@ -110,7 +107,7 @@ struct SubscriptionFormHeader: View {
 
     private var nameField: some View {
         TextField(t.name, text: $name)
-            .font(.system(size: 20, weight: .semibold))
+            .font(.system(size: 18, weight: .semibold))
             .foregroundStyle(theme.primaryText)
             .focused(focus, equals: .name)
             .submitLabel(.next)
