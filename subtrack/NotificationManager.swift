@@ -60,6 +60,18 @@ struct NotificationManager {
         }
     }
 
+    /// What the add and edit screens do once a subscription is saved: ask for
+    /// permission if it was never asked, reschedule, and surface a hint when
+    /// reminders were picked but cannot be delivered.
+    static func finishSave(remindersRequested: Bool, in context: ModelContext) async {
+        let canNotify = await requestPermissionIfNeeded(remindersRequested: remindersRequested)
+        rescheduleAll(in: context)
+
+        if remindersRequested && !canNotify {
+            NotificationRouter.shared.showRemindersOffAlertIfNeeded()
+        }
+    }
+
     static func rescheduleAll(in context: ModelContext) {
         do {
             let subscriptions = try context.fetch(FetchDescriptor<Subscription>())
@@ -146,9 +158,13 @@ struct NotificationManager {
         #endif
     }
 
-    private static func buildRequests(for snapshots: [ReminderSnapshot]) -> [UNNotificationRequest] {
+    /// The requests that would be scheduled right now. Internal for tests.
+    static func reminderRequests(for subscriptions: [Subscription], now: Date = Date()) -> [UNNotificationRequest] {
+        buildRequests(for: subscriptions.map(ReminderSnapshot.init), now: now)
+    }
+
+    private static func buildRequests(for snapshots: [ReminderSnapshot], now: Date = Date()) -> [UNNotificationRequest] {
         let calendar = Calendar.current
-        let now = Date()
         var candidates: [ReminderCandidate] = []
 
         for snapshot in snapshots {
@@ -278,7 +294,7 @@ struct NotificationManager {
     }
 
     /// A value copy of everything needed to schedule a subscription's reminders.
-    fileprivate struct ReminderSnapshot {
+    struct ReminderSnapshot {
         let key: String
         let name: String
         let price: Double
@@ -314,8 +330,12 @@ struct NotificationManager {
     /// `"\(persistentModelID)"` is a debug description, not an API: its format
     /// is not guaranteed and it can embed values that change between launches.
     /// The encoded identifier is the stable, documented representation.
-    fileprivate static func stableKey(for subscription: Subscription) -> String {
-        let data = (try? JSONEncoder().encode(subscription.persistentModelID))
+    static func stableKey(for subscription: Subscription) -> String {
+        // Sorted keys: the identifier encodes as a dictionary whose key order
+        // otherwise changes from one encode to the next.
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let data = (try? encoder.encode(subscription.persistentModelID))
             ?? Data(String(describing: subscription.persistentModelID).utf8)
 
         // FNV-1a, 64 bit: deterministic across launches, unlike `hashValue`.

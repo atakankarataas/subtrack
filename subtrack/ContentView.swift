@@ -1,9 +1,11 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @Query private var subscriptions: [Subscription]
 
     @AppStorage("selectedTheme") private var selectedTheme = AppThemeOption.mint.rawValue
@@ -21,6 +23,7 @@ struct ContentView: View {
     @State private var subscriptionToDeleteAfterDismiss: Subscription?
     @State private var operationError: String?
     @FocusState private var isSearchFocused: Bool
+    private let notificationRouter = NotificationRouter.shared
 
     private var theme: AppThemeOption {
         AppThemeOption(rawValue: selectedTheme) ?? .mint
@@ -188,6 +191,22 @@ struct ContentView: View {
             } message: {
                 Text(operationError ?? "")
             }
+            .alert(
+                t.remindersOffTitle,
+                isPresented: Binding(
+                    get: { notificationRouter.isRemindersOffAlertPresented },
+                    set: { notificationRouter.isRemindersOffAlertPresented = $0 }
+                )
+            ) {
+                Button(t.openSettings) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        openURL(url)
+                    }
+                }
+                Button(t.notNow, role: .cancel) {}
+            } message: {
+                Text(t.remindersOffMessage)
+            }
             .task(id: displayCurrency) {
                 renewExpiredSubscriptions()
                 rescheduleAllNotifications()
@@ -195,6 +214,13 @@ struct ContentView: View {
                 rateText = display.text
                 usesCachedRates = display.usesCachedRates
                 await updateExchangeRatesIfNeeded()
+            }
+            .onChange(of: notificationRouter.pendingSubscriptionKey, initial: true) { _, key in
+                openSubscription(forNotificationKey: key)
+            }
+            .onChange(of: subscriptions.count) {
+                // A cold start can deliver the tap before @Query has loaded.
+                openSubscription(forNotificationKey: notificationRouter.pendingSubscriptionKey)
             }
             .onChange(of: scenePhase) { _, phase in
                 // A subscription can fall due while the app sits in the background.
@@ -517,6 +543,20 @@ struct ContentView: View {
                 operationError = t.updateError
             }
         }
+    }
+
+    /// Opens the subscription a tapped reminder was about.
+    private func openSubscription(forNotificationKey key: String?) {
+        guard let key,
+              let subscription = subscriptions.first(where: { NotificationManager.stableKey(for: $0) == key }) else {
+            return
+        }
+
+        notificationRouter.pendingSubscriptionKey = nil
+        showAddSheet = false
+        showSettingsSheet = false
+        isSearchFocused = false
+        selectedSubscription = subscription
     }
 
     private func rescheduleAllNotifications() {

@@ -13,6 +13,18 @@ enum AppLanguageOption: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Locale for every number and date the app shows, so the UI language
+    /// and the number format always agree ("₺1,188.00" vs "₺1.188,00").
+    var locale: Locale {
+        Locale(identifier: self == .turkish ? "tr_TR" : "en_US")
+    }
+
+    /// The language picked in Settings, for code outside the view tree.
+    static var current: AppLanguageOption {
+        let rawValue = UserDefaults.standard.string(forKey: "selectedLanguage") ?? AppLanguageOption.english.rawValue
+        return AppLanguageOption(rawValue: rawValue) ?? .english
+    }
+
     var icon: String {
         switch self {
         case .english: return "globe"
@@ -58,6 +70,26 @@ struct AppText {
         language == .english ? "Permission will be requested when you add a reminder" : "Bir hatırlatma eklediğinde izin istenecek"
     }
 
+    var remindersOffTitle: String {
+        language == .english ? "Reminders are off" : "Hatırlatmalar kapalı"
+    }
+
+    var remindersOffMessage: String {
+        language == .english
+            ? "Notifications are turned off for Subtrack, so you won't be reminded before payments. You can turn them on in Settings."
+            : "Subtrack için bildirimler kapalı, bu yüzden ödemelerden önce hatırlatma almayacaksın. Ayarlar'dan açabilirsin."
+    }
+
+    var remindersOffInline: String {
+        language == .english
+            ? "Notifications are off, so these reminders won't arrive."
+            : "Bildirimler kapalı, bu hatırlatmalar gelmeyecek."
+    }
+
+    var notNow: String {
+        language == .english ? "Not Now" : "Şimdi Değil"
+    }
+
     var openSettings: String {
         language == .english ? "Open Settings" : "Ayarları Aç"
     }
@@ -87,7 +119,9 @@ struct AppText {
     }
 
     var thisMonth: String {
-        language == .english ? "This Month" : "Bu Ay"
+        // The figure is yearly and weekly plans spread over 12 months, not
+        // what is charged in the current calendar month.
+        language == .english ? "Monthly Average" : "Aylık Ortalama"
     }
 
     var active: String {

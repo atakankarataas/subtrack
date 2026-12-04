@@ -44,6 +44,7 @@ struct CurrencyHelper {
             .number
                 .precision(.fractionLength(fractionDigits))
                 .grouping(.automatic)
+                .locale(AppLanguageOption.current.locale)
         )
 
         return "\(symbol(for: currency))\(value)"

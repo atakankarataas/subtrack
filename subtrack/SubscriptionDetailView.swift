@@ -7,7 +7,7 @@ struct SubscriptionDetailView: View {
 
     @Bindable var subscription: Subscription
     @State private var name: String
-    @State private var price: Double
+    @State private var priceText: String
     @State private var currency: String
     @State private var billingCycle: BillingCycle
     @State private var nextPaymentDate: Date
@@ -36,7 +36,7 @@ struct SubscriptionDetailView: View {
         self.subscription = subscription
         self.onDelete = onDelete
         _name = State(initialValue: subscription.name)
-        _price = State(initialValue: subscription.price)
+        _priceText = State(initialValue: PriceParser.editingText(for: subscription.price))
         _currency = State(initialValue: subscription.currency)
         _billingCycle = State(initialValue: subscription.billingCycleEnum)
         _nextPaymentDate = State(initialValue: subscription.nextPaymentDate)
@@ -168,6 +168,11 @@ struct SubscriptionDetailView: View {
         .padding(.top, 4)
     }
 
+    /// 0 while the field holds something that is not a valid price.
+    private var price: Double {
+        PriceParser.parse(priceText) ?? 0
+    }
+
     /// Blocks saving a subscription with no name or a zero price.
     private var hasInvalidChanges: Bool {
         name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || price <= 0
@@ -194,7 +199,7 @@ struct SubscriptionDetailView: View {
             to: Calendar.current.startOfDay(for: nextPaymentDate)
         ).day ?? 0
 
-        let date = nextPaymentDate.formatted(.dateTime.day().month(.wide))
+        let date = nextPaymentDate.formatted(.dateTime.day().month(.wide).locale(language.locale))
 
         return "\(t.renewsOn(date)) • \(t.daysRemaining(days))"
     }
@@ -216,7 +221,7 @@ struct SubscriptionDetailView: View {
             divider
 
             fieldRow(title: t.price) {
-                TextField(t.price, value: $price, format: .number)
+                TextField(t.price, text: $priceText)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .fontWeight(.semibold)
@@ -298,6 +303,10 @@ struct SubscriptionDetailView: View {
                 notificationChip(day: 1)
                 notificationChip(day: 3)
                 notificationChip(day: 7)
+            }
+
+            if !notificationDays.isEmpty {
+                ReminderPermissionNote(language: language, theme: theme)
             }
         }
         .padding(18)
@@ -420,14 +429,17 @@ struct SubscriptionDetailView: View {
 
             do {
                 try modelContext.save()
-                _ = await NotificationManager.requestPermissionIfNeeded(
-                    remindersRequested: !notificationDays.isEmpty
-                )
-                NotificationManager.rescheduleAll(in: modelContext)
                 HapticManager.success()
                 isSaving = false
                 saveTask = nil
+                // Close first: the permission prompt can take seconds to
+                // appear and the button must not spin meanwhile.
                 dismiss()
+
+                await NotificationManager.finishSave(
+                    remindersRequested: !notificationDays.isEmpty,
+                    in: modelContext
+                )
 
                 guard currency != "TRY" else { return }
 

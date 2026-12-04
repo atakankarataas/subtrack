@@ -276,6 +276,10 @@ struct AddSubscriptionView: View {
                 notificationChip(day: 3)
                 notificationChip(day: 7)
             }
+
+            if !notificationDays.isEmpty {
+                ReminderPermissionNote(language: language, theme: theme)
+            }
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -318,13 +322,7 @@ struct AddSubscriptionView: View {
     }
 
     private var parsedPrice: Double? {
-        let cleaned = price
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: ",", with: ".")
-
-        guard let value = Double(cleaned), value > 0 else { return nil }
-
-        return value
+        PriceParser.parse(price)
     }
 
     private var isFormInvalid: Bool {
@@ -410,14 +408,17 @@ struct AddSubscriptionView: View {
 
             do {
                 try modelContext.save()
-                _ = await NotificationManager.requestPermissionIfNeeded(
-                    remindersRequested: !notificationDays.isEmpty
-                )
-                NotificationManager.rescheduleAll(in: modelContext)
                 HapticManager.success()
                 isSaving = false
                 saveTask = nil
+                // Close first: the permission prompt can take seconds to
+                // appear and the button must not spin meanwhile.
                 dismiss()
+
+                await NotificationManager.finishSave(
+                    remindersRequested: !notificationDays.isEmpty,
+                    in: modelContext
+                )
 
                 guard currency != "TRY" else { return }
 

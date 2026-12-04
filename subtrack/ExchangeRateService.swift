@@ -117,7 +117,11 @@ struct ExchangeRateService {
                 let sourceRate = ratesToTRY[currency] ?? lastKnownRate(for: currency)
                 let convertedRate = sourceRate / baseRate
                 let fractionDigits = convertedRate < 0.1 ? 4 : 2
-                let value = String(format: "%.\(fractionDigits)f", convertedRate)
+                let value = convertedRate.formatted(
+                    .number
+                        .precision(.fractionLength(fractionDigits))
+                        .locale(AppLanguageOption.current.locale)
+                )
 
                 return "\(currency) \(CurrencyHelper.symbol(for: baseCurrency))\(value)"
             }

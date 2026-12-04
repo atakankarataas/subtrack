@@ -184,6 +184,7 @@ actor BrandIconService {
         let folded = text
             .folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US"))
             .lowercased()
+            .replacingOccurrences(of: "ı", with: "i") // Turkish dotless i does not fold
             .replacingOccurrences(of: "+", with: " plus ")
         return folded
             .map { $0.isLetter || $0.isNumber ? $0 : " " }

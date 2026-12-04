@@ -62,7 +62,7 @@ struct SubscriptionCard: View {
 
     private var renewalDateText: String {
         subscription.nextPaymentDate.formatted(
-            .dateTime.day().month(.abbreviated)
+            .dateTime.day().month(.abbreviated).locale(language.locale)
         )
     }
 

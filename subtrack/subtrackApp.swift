@@ -1,18 +1,24 @@
 import SwiftUI
 import SwiftData
+import UserNotifications
 
 @main
 struct subtrackApp: App {
     @AppStorage("selectedAppearance") private var selectedAppearance = AppAppearanceOption.system.rawValue
     @AppStorage("selectedLanguage") private var selectedLanguage = AppLanguageOption.english.rawValue
 
+    init() {
+        // Must be set before launch finishes so a tap on a reminder that
+        // cold-starts the app is still delivered to the delegate.
+        UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
+    }
+
     private var appearance: AppAppearanceOption {
         AppAppearanceOption(rawValue: selectedAppearance) ?? .system
     }
 
     private var locale: Locale {
-        let language = AppLanguageOption(rawValue: selectedLanguage) ?? .english
-        return Locale(identifier: language == .turkish ? "tr_TR" : "en_US")
+        (AppLanguageOption(rawValue: selectedLanguage) ?? .english).locale
     }
 
     var body: some Scene {
