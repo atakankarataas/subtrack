@@ -72,18 +72,12 @@ struct SubscriptionDetailView: View {
                         subtitle: renewalSummaryText
                     )
 
-                    SubscriptionScheduleCard(
+                    SubscriptionOptionsCard(
                         billingCycle: $billingCycle,
                         nextPaymentDate: $nextPaymentDate,
-                        theme: theme,
-                        t: t
-                    )
-
-                    SubscriptionReminderCard(
                         notificationDays: $notificationDays,
                         theme: theme,
-                        t: t,
-                        language: language
+                        t: t
                     )
 
                     deleteButton

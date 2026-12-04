@@ -48,18 +48,12 @@ struct AddSubscriptionView: View {
 
                     quickPicks
 
-                    SubscriptionScheduleCard(
+                    SubscriptionOptionsCard(
                         billingCycle: $billingCycle,
                         nextPaymentDate: $nextPaymentDate,
-                        theme: theme,
-                        t: t
-                    )
-
-                    SubscriptionReminderCard(
                         notificationDays: $notificationDays,
                         theme: theme,
-                        t: t,
-                        language: language
+                        t: t
                     )
                 }
                 .padding(.horizontal, 16)
