@@ -150,6 +150,14 @@ struct AppText {
         language == .english ? "Add First Subscription" : "İlk Aboneliği Ekle"
     }
 
+    var add: String {
+        language == .english ? "Add" : "Ekle"
+    }
+
+    var pricePlaceholder: String {
+        language == .english ? "0.00" : "0,00"
+    }
+
     var addSubscription: String {
         language == .english ? "Add Subscription" : "Abonelik Ekle"
     }

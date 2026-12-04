@@ -6,7 +6,7 @@ struct SwipeableSubscriptionCard: View {
 
     @State private var offsetX: CGFloat = 0
 
-    private let revealWidth: CGFloat = 72
+    private let revealWidth: CGFloat = 60
 
     var body: some View {
         ZStack(alignment: .trailing) {
@@ -52,9 +52,9 @@ struct SwipeableSubscriptionCard: View {
             }
         } label: {
             Image(systemName: "trash.fill")
-                .font(.title3)
+                .font(.body)
                 .foregroundStyle(.white)
-                .frame(width: 52, height: 52)
+                .frame(width: 44, height: 44)
                 .background(.red)
                 .clipShape(Circle())
                 .shadow(color: .black.opacity(0.2), radius: 4, y: 2)

@@ -22,7 +22,7 @@ struct BrandMarkView: View {
     }
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+        RoundedRectangle(cornerRadius: size * 0.235, style: .continuous)
     }
 
     /// Prefer the memory cache so rows that scroll back in show the real icon
@@ -36,17 +36,19 @@ struct BrandMarkView: View {
     var body: some View {
         Group {
             if let icon {
+                // App Store artwork often carries a white rim or white
+                // corners. Scale it slightly past the mask so they are cut
+                // off, and draw no white backing that could show through.
                 Image(uiImage: icon)
                     .resizable()
                     .interpolation(.high)
                     .aspectRatio(contentMode: .fill)
                     .frame(width: size, height: size)
-                    .background(.white)
+                    .scaleEffect(1.1)
                     .clipShape(shape)
                     .overlay {
-                        shape.strokeBorder(.black.opacity(0.08), lineWidth: max(size * 0.012, 0.5))
+                        shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
                     }
-                    .shadow(color: .black.opacity(0.12), radius: size * 0.1, y: size * 0.05)
                     .transition(.opacity)
             } else {
                 localTile
@@ -103,7 +105,6 @@ struct BrandMarkView: View {
                 shape.strokeBorder(.white.opacity(0.16), lineWidth: max(size * 0.018, 0.5))
             }
             .frame(width: size, height: size)
-            .shadow(color: mark.tint.opacity(0.32), radius: size * 0.14, y: size * 0.07)
     }
 
     @ViewBuilder

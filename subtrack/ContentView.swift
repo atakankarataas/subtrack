@@ -74,7 +74,7 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(spacing: 12) {
+                LazyVStack(spacing: 8) {
                     topHeader
 
                     summaryCard
@@ -109,11 +109,13 @@ struct ContentView: View {
                                 )
                             }
                         }
+
+                        ratesFootnote
                     }
                 }
-                .padding(.horizontal, 18)
-                .padding(.top, 20)
-                .padding(.bottom, 120)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 90)
                 .animation(.easeInOut(duration: 0.2), value: filteredSubscriptions.count)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -242,104 +244,69 @@ struct ContentView: View {
     }
 
     private var topHeader: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                HStack(alignment: .firstTextBaseline, spacing: 0) {
-                    Text("Sub")
-                        .foregroundStyle(theme.primaryText)
+        HStack {
+            Text("Subtrack")
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .foregroundStyle(theme.primaryText)
 
-                    Text("track")
-                        .foregroundStyle(theme.summaryGradient)
-                }
-                .font(.system(size: 29, weight: .black, design: .rounded))
-                .kerning(-1.2)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Subtrack")
+            Spacer()
 
-                Spacer()
-
-                Button {
-                    isSearchFocused = false
-                    HapticManager.lightImpact()
-                    showSettingsSheet = true
-                } label: {
-                    Image(systemName: "gearshape.fill")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(theme.primaryText)
-                        .frame(width: 36, height: 36)
-                        .background(theme.subtleFill)
-                        .clipShape(Circle())
-                }
-                .accessibilityLabel(t.settings)
-                .buttonStyle(PressableButtonStyle(pressedScale: 0.92))
+            Button {
+                isSearchFocused = false
+                HapticManager.lightImpact()
+                showSettingsSheet = true
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(theme.primaryText)
+                    .frame(width: 32, height: 32)
+                    .background(theme.subtleFill)
+                    .clipShape(Circle())
             }
-
-            HStack(spacing: 6) {
-                Text(rateText.isEmpty ? t.loadingRates : rateText)
-                    .contentTransition(.numericText())
-
-                if !rateText.isEmpty && usesCachedRates {
-                    Text("• \(t.cachedRates)")
-                        .foregroundStyle(.orange)
-                }
-            }
-            .font(.caption)
-            .fontWeight(.medium)
-            .foregroundStyle(theme.secondaryText)
-            .lineLimit(1)
-            .minimumScaleFactor(0.72)
-            .animation(.easeInOut(duration: 0.22), value: rateText)
+            .accessibilityLabel(t.settings)
+            .buttonStyle(PressableButtonStyle(pressedScale: 0.92))
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 2)
     }
 
     private var summaryCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(t.thisMonth)
-                        .font(.headline)
-                        .foregroundStyle(.white.opacity(0.65))
+        VStack(alignment: .leading, spacing: 4) {
+            Text(t.thisMonth)
+                .font(.footnote)
+                .foregroundStyle(theme.secondaryText)
 
-                    Text(CurrencyHelper.format(monthlyTotal, currency: displayCurrency))
-                        .font(.system(size: 40, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
-                        .minimumScaleFactor(0.6)
-                        .lineLimit(1)
-                        .contentTransition(.numericText())
-                }
+            Text(CurrencyHelper.format(monthlyTotal, currency: displayCurrency))
+                .font(.system(size: 38, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(theme.primaryText)
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+                .contentTransition(.numericText())
 
-                Spacer()
-
-                Image(systemName: "wallet.bifold.fill")
-                    .font(.title2)
-                    .foregroundStyle(.white)
-                    .padding(14)
-                    .background(.white.opacity(0.14))
-                    .clipShape(Circle())
+            HStack(spacing: 6) {
+                Text("\(CurrencyHelper.formatRounded(yearlyTotal, currency: displayCurrency)) \(t.yearly.lowercased())")
+                Text("·")
+                Text("\(subscriptions.count) \(t.active.lowercased())")
             }
-
-            HStack(spacing: 12) {
-                statBox(title: t.active, value: "\(subscriptions.count)")
-                statBox(
-                    title: t.yearly,
-                    value: CurrencyHelper.formatRounded(yearlyTotal, currency: displayCurrency)
-                )
-            }
+            .font(.footnote)
+            .monospacedDigit()
+            .foregroundStyle(theme.secondaryText)
         }
-        .padding(24)
-        .background(theme.summaryGradient)
-        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .shadow(color: theme.summary.opacity(0.35), radius: 18, y: 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 2)
+        .padding(.top, 8)
+        .padding(.bottom, 6)
         .animation(.easeInOut(duration: 0.24), value: displayCurrency)
     }
 
     private var searchBar: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
+                .font(.subheadline)
                 .foregroundStyle(theme.secondaryText)
 
             TextField(t.searchSubscriptions, text: $searchText)
+                .font(.subheadline)
                 .foregroundStyle(theme.primaryText)
                 .focused($isSearchFocused)
                 .submitLabel(.done)
@@ -362,142 +329,111 @@ struct ContentView: View {
                 .buttonStyle(PressableButtonStyle(pressedScale: 0.9))
             }
         }
-        .padding()
-        .background(theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .shadow(color: theme.shadow, radius: 8, y: 4)
+        .padding(.horizontal, 12)
+        .frame(height: 38)
+        .background(theme.subtleFill)
+        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 
     private var listHeader: some View {
         HStack {
-            Text(t.upcoming.uppercased())
-                .font(.caption2)
-                .fontWeight(.bold)
-                .tracking(0.8)
+            Text(t.upcoming)
+                .font(.footnote.weight(.medium))
                 .foregroundStyle(theme.secondaryText)
 
             Spacer()
 
             Text("\(filteredSubscriptions.count)")
-                .font(.caption2)
-                .fontWeight(.bold)
+                .font(.footnote)
+                .monospacedDigit()
                 .foregroundStyle(theme.secondaryText)
         }
-        .padding(.horizontal, 6)
-        .padding(.top, 6)
+        .padding(.horizontal, 4)
+        .padding(.top, 8)
+    }
+
+    private var ratesFootnote: some View {
+        HStack(spacing: 4) {
+            Text(rateText.isEmpty ? t.loadingRates : rateText)
+            if !rateText.isEmpty && usesCachedRates {
+                Text("· \(t.cachedRates)")
+            }
+        }
+        .font(.caption2)
+        .monospacedDigit()
+        .foregroundStyle(theme.secondaryText.opacity(0.8))
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 14)
     }
 
     private var noResultsCard: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .font(.title2)
-                .foregroundStyle(theme.secondaryText)
-
+        VStack(spacing: 6) {
             Text(t.noResults)
-                .font(.headline)
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(theme.primaryText)
 
             Text(t.noResultsDescription(searchText))
-                .font(.subheadline)
+                .font(.footnote)
                 .foregroundStyle(theme.secondaryText)
                 .multilineTextAlignment(.center)
         }
-        .padding(28)
+        .padding(24)
         .frame(maxWidth: .infinity)
-        .background(theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: theme.shadow, radius: 8, y: 4)
     }
 
     private var emptyStateCard: some View {
-        VStack(spacing: 18) {
-            HStack(spacing: 14) {
-                BrandMarkView(name: "Spotify", size: 52)
-                BrandMarkView(name: "Netflix", size: 52)
-                BrandMarkView(name: "ChatGPT", size: 52)
+        VStack(spacing: 14) {
+            HStack(spacing: 10) {
+                BrandMarkView(name: "Spotify", size: 40)
+                BrandMarkView(name: "Netflix", size: 40)
+                BrandMarkView(name: "ChatGPT", size: 40)
             }
 
-            VStack(spacing: 8) {
+            VStack(spacing: 4) {
                 Text(t.noSubscriptions)
-                    .font(.title3)
-                    .fontWeight(.bold)
+                    .font(.headline)
                     .foregroundStyle(theme.primaryText)
 
                 Text(t.emptyDescription)
-                    .font(.subheadline)
+                    .font(.footnote)
                     .foregroundStyle(theme.secondaryText)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
             }
-
-            Button {
-                HapticManager.lightImpact()
-                showAddSheet = true
-            } label: {
-                Text(t.addFirstSubscription)
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 12)
-                    .background(theme.summaryGradient)
-                    .clipShape(Capsule())
-            }
-            .buttonStyle(PressableButtonStyle())
         }
-        .padding(28)
+        .padding(.vertical, 28)
+        .padding(.horizontal, 20)
         .frame(maxWidth: .infinity)
         .background(theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .shadow(color: theme.shadow, radius: 12, y: 6)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     private var bottomControls: some View {
-        HStack {
-            Spacer()
+        Button {
+            isSearchFocused = false
+            HapticManager.lightImpact()
+            showAddSheet = true
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "plus")
+                    .font(.system(size: 15, weight: .semibold))
 
-            Button {
-                isSearchFocused = false
-                HapticManager.lightImpact()
-                showAddSheet = true
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 18, weight: .bold))
-
-                    Text(t.addSubscription)
-                        .font(.headline)
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 22)
-                .frame(height: 56)
-                .background(theme.summaryGradient)
-                .clipShape(Capsule())
-                .shadow(color: theme.summary.opacity(0.4), radius: 14, y: 8)
+                Text(t.add)
+                    .font(.system(size: 16, weight: .semibold))
             }
-            .accessibilityLabel(t.addSubscription)
-            .buttonStyle(PressableButtonStyle(pressedScale: 0.96))
+            .foregroundStyle(theme.onAccent)
+            .padding(.horizontal, 26)
+            .frame(height: 48)
+            .background(theme.accent)
+            .clipShape(Capsule())
+            .shadow(color: .black.opacity(0.18), radius: 12, y: 6)
         }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 22)
-    }
-
-    private func statBox(title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.white.opacity(0.55))
-
-            Text(value)
-                .font(.headline)
-                .foregroundStyle(.white)
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
-        }
-        .padding(.vertical, 10)
-        .padding(.horizontal, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.10))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityLabel(t.addSubscription)
+        .buttonStyle(PressableButtonStyle(pressedScale: 0.96))
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 10)
     }
 
     /// Rolls anything whose payment date has passed on to its next cycle.

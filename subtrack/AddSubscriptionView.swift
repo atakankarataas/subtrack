@@ -42,37 +42,29 @@ struct AddSubscriptionView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 22) {
+                VStack(spacing: 18) {
                     header
 
                     quickPicks
 
-                    infoCard
+                    detailsCard
 
                     reminderCard
-
-                    addButton
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 14)
-                .padding(.bottom, 28)
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 24)
                 .opacity(hasAppeared ? 1 : 0)
-                .offset(y: hasAppeared ? 0 : 10)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(theme.background)
+            .safeAreaInset(edge: .bottom) { addButton }
             .navigationTitle(t.newSubscription)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-
-                    Button(t.done) {
-                        focusedField = nil
-                    }
-                }
-
-                ToolbarItem(placement: .topBarTrailing) {
+                // No keyboard "Done" bar: it sat on top of the Add button.
+                // Add stays above the keyboard and finishes the flow.
+                ToolbarItem(placement: .topBarLeading) {
                     Button(t.cancel) {
                         saveTask?.cancel()
                         dismiss()
@@ -83,7 +75,7 @@ struct AddSubscriptionView: View {
         }
         .onAppear {
             currency = DisplayCurrencyOption.validatedCode(selectedDisplayCurrency)
-            withAnimation(.easeOut(duration: 0.28).delay(0.04)) {
+            withAnimation(.easeOut(duration: 0.2)) {
                 hasAppeared = true
             }
         }
@@ -106,140 +98,102 @@ struct AddSubscriptionView: View {
         }
     }
 
+    /// Icon, name and price: the three things every subscription needs,
+    /// edited in place at the top instead of in form rows.
     private var header: some View {
         VStack(spacing: 10) {
-            BrandMarkView(name: name, size: 62)
+            BrandMarkView(name: name, size: 56)
                 .animation(.easeInOut(duration: 0.25), value: name)
 
-            Text(name.isEmpty ? t.newSubscription : name)
-                .font(.title2)
-                .fontWeight(.bold)
-                .foregroundStyle(name.isEmpty ? theme.secondaryText : theme.primaryText)
+            TextField(t.name, text: $name)
+                .font(.system(size: 20, weight: .semibold))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(theme.primaryText)
+                .focused($focusedField, equals: .name)
+                .submitLabel(.next)
+                .onSubmit { focusedField = .price }
 
-            Text(t.addSubscriptionDescription)
-                .font(.subheadline)
-                .foregroundStyle(theme.secondaryText)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 4)
-    }
-
-    /// Tapping a well-known service fills the name in, which is how most
-    /// subscriptions get added.
-    private var quickPicks: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(t.popular.uppercased())
-                .font(.caption2)
-                .fontWeight(.bold)
-                .tracking(0.8)
-                .foregroundStyle(theme.secondaryText)
-                .padding(.horizontal, 4)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(BrandCatalog.popularNames, id: \.self) { suggestion in
-                        Button {
-                            HapticManager.selection()
-                            focusedField = nil
-                            withAnimation(.spring(response: 0.26, dampingFraction: 0.84)) {
-                                name = suggestion
-                            }
-                        } label: {
-                            HStack(spacing: 8) {
-                                BrandMarkView(name: suggestion, size: 26)
-
-                                Text(suggestion)
-                                    .font(.subheadline)
-                                    .fontWeight(.semibold)
-                                    .foregroundStyle(theme.primaryText)
-                            }
-                            .padding(.leading, 8)
-                            .padding(.trailing, 14)
-                            .padding(.vertical, 8)
-                            .background(theme.card)
-                            .clipShape(Capsule())
-                            .overlay {
-                                Capsule()
-                                    .strokeBorder(
-                                        name == suggestion ? theme.summary : .clear,
-                                        lineWidth: 2
-                                    )
-                            }
-                            .shadow(color: theme.shadow, radius: 6, y: 3)
-                        }
-                        .buttonStyle(PressableButtonStyle(pressedScale: 0.95))
-                    }
-                }
-                .padding(.horizontal, 4)
-                .padding(.vertical, 4)
-            }
-        }
-    }
-
-    private var infoCard: some View {
-        VStack(spacing: 0) {
-            fieldRow(title: t.name) {
-                TextField("Spotify", text: $name)
-                    .multilineTextAlignment(.trailing)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(theme.primaryText)
-                    .focused($focusedField, equals: .name)
-                    .submitLabel(.next)
-                    .onSubmit {
-                        focusedField = .price
-                    }
-            }
-
-            divider
-
-            fieldRow(title: t.price) {
-                TextField("59.99", text: $price)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(theme.primaryText)
-                    .focused($focusedField, equals: .price)
-            }
-
-            divider
-
-            fieldRow(title: t.currency) {
+            HStack(spacing: 6) {
                 Menu {
                     ForEach(DisplayCurrencyOption.allCases) { option in
                         let code = option.rawValue
                         Button(currencyLabel(for: code)) {
                             HapticManager.selection()
-                            focusedField = nil
-                            withAnimation(.easeInOut(duration: 0.18)) {
-                                currency = code
-                            }
+                            currency = code
                         }
                     }
                 } label: {
-                    Text(currencyLabel(for: currency))
-                        .fontWeight(.semibold)
-                        .foregroundStyle(theme.primaryText)
+                    HStack(spacing: 3) {
+                        Text(CurrencyHelper.symbol(for: currency))
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 10, weight: .bold))
+                    }
+                    .font(.system(size: 22, weight: .semibold, design: .rounded))
+                    .foregroundStyle(theme.secondaryText)
+                }
+
+                TextField(t.pricePlaceholder, text: $price)
+                    .keyboardType(.decimalPad)
+                    .font(.system(size: 34, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(theme.primaryText)
+                    .focused($focusedField, equals: .price)
+                    .fixedSize()
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 6)
+    }
+
+    /// Tapping a well-known service fills the name in, which is how most
+    /// subscriptions get added.
+    private var quickPicks: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(BrandCatalog.popularNames, id: \.self) { suggestion in
+                    let isSelected = name == suggestion
+                    Button {
+                        HapticManager.selection()
+                        withAnimation(.spring(response: 0.26, dampingFraction: 0.84)) {
+                            name = suggestion
+                        }
+                        focusedField = .price
+                    } label: {
+                        HStack(spacing: 6) {
+                            BrandMarkView(name: suggestion, size: 20)
+
+                            Text(suggestion)
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(theme.primaryText)
+                        }
+                        .padding(.leading, 6)
+                        .padding(.trailing, 10)
+                        .frame(height: 32)
+                        .background(theme.card)
+                        .clipShape(Capsule())
+                        .overlay {
+                            Capsule().strokeBorder(isSelected ? theme.accent : theme.hairline, lineWidth: isSelected ? 1.5 : 0.5)
+                        }
+                    }
+                    .buttonStyle(PressableButtonStyle(pressedScale: 0.95))
                 }
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 2)
+        }
+        .padding(.horizontal, -16)
+    }
 
-            divider
-
+    private var detailsCard: some View {
+        VStack(spacing: 0) {
             fieldRow(title: t.period) {
-                Menu {
+                Picker(t.period, selection: $billingCycle) {
                     ForEach(BillingCycle.allCases, id: \.self) { cycle in
-                        Button(t.billingCycle(cycle)) {
-                            HapticManager.selection()
-                            focusedField = nil
-                            withAnimation(.easeInOut(duration: 0.18)) {
-                                billingCycle = cycle
-                            }
-                        }
+                        Text(t.billingCycle(cycle)).tag(cycle)
                     }
-                } label: {
-                    Text(t.billingCycle(billingCycle))
-                        .fontWeight(.semibold)
-                        .foregroundStyle(theme.primaryText)
                 }
+                .pickerStyle(.segmented)
+                .frame(width: 200)
             }
 
             divider
@@ -250,15 +204,13 @@ struct AddSubscriptionView: View {
                 in: Calendar.current.startOfDay(for: Date())...,
                 displayedComponents: .date
             )
-            .padding(.vertical, 16)
-            .padding(.horizontal, 18)
-            .onTapGesture {
-                focusedField = nil
-            }
+            .font(.subheadline)
+            .foregroundStyle(theme.secondaryText)
+            .padding(.vertical, 8)
+            .padding(.horizontal, 14)
         }
         .background(theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: theme.shadow, radius: 8, y: 4)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private func currencyLabel(for code: String) -> String {
@@ -266,12 +218,12 @@ struct AddSubscriptionView: View {
     }
 
     private var reminderCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(t.reminder)
-                .font(.headline)
-                .foregroundStyle(theme.primaryText)
+                .font(.subheadline)
+                .foregroundStyle(theme.secondaryText)
 
-            HStack {
+            HStack(spacing: 6) {
                 notificationChip(day: 1)
                 notificationChip(day: 3)
                 notificationChip(day: 7)
@@ -281,14 +233,10 @@ struct AddSubscriptionView: View {
                 ReminderPermissionNote(language: language, theme: theme)
             }
         }
-        .padding(18)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: theme.shadow, radius: 8, y: 4)
-        .onTapGesture {
-            focusedField = nil
-        }
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var addButton: some View {
@@ -299,26 +247,23 @@ struct AddSubscriptionView: View {
             Group {
                 if isSaving {
                     ProgressView()
-                        .tint(.white)
+                        .tint(theme.onAccent)
                 } else {
-                    Text(t.addSubscription)
-                        .font(.headline)
+                    Text(t.add)
+                        .font(.system(size: 16, weight: .semibold))
                 }
             }
             .frame(maxWidth: .infinity)
-            .padding()
-            .background {
-                if isFormInvalid && !isSaving {
-                    theme.subtleFill
-                } else {
-                    theme.summaryGradient
-                }
-            }
-            .foregroundStyle(isFormInvalid && !isSaving ? theme.secondaryText : .white)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .frame(height: 48)
+            .background(isFormInvalid && !isSaving ? theme.subtleFill : theme.accent)
+            .foregroundStyle(isFormInvalid && !isSaving ? theme.secondaryText : theme.onAccent)
+            .clipShape(Capsule())
         }
         .disabled(isFormInvalid || isSaving)
         .buttonStyle(PressableButtonStyle())
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+        .background(theme.background)
     }
 
     private var parsedPrice: Double? {
@@ -341,13 +286,14 @@ struct AddSubscriptionView: View {
 
             content()
         }
-        .padding(.vertical, 16)
-        .padding(.horizontal, 18)
+        .font(.subheadline)
+        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
     }
 
     private var divider: some View {
         Divider()
-            .padding(.leading, 18)
+            .padding(.leading, 14)
     }
 
     private func notificationChip(day: Int) -> some View {
@@ -365,19 +311,18 @@ struct AddSubscriptionView: View {
                 }
             }
         } label: {
-            Text(t.daysBefore(day))
-                .font(.caption)
-                .fontWeight(.semibold)
-                .foregroundStyle(isSelected ? .white : theme.primaryText)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background {
-                    if isSelected {
-                        Capsule().fill(theme.summaryGradient)
-                    } else {
-                        Capsule().fill(theme.subtleFill)
-                    }
+            HStack(spacing: 4) {
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 10, weight: .bold))
                 }
+                Text(t.daysBefore(day))
+            }
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(isSelected ? theme.onAccent : theme.primaryText)
+            .padding(.horizontal, 12)
+            .frame(height: 30)
+            .background(Capsule().fill(isSelected ? theme.accent : theme.subtleFill))
         }
         .buttonStyle(PressableButtonStyle(pressedScale: 0.94))
     }

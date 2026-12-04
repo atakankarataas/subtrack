@@ -67,57 +67,52 @@ struct SubscriptionCard: View {
     }
 
     var body: some View {
-        HStack(spacing: 14) {
-            BrandMarkView(name: subscription.name, size: 46)
+        HStack(spacing: 12) {
+            BrandMarkView(name: subscription.name, size: 40)
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(subscription.name)
-                    .font(.headline)
+                    .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(theme.primaryText)
                     .lineLimit(1)
 
-                HStack(spacing: 5) {
-                    Text(t.billingCycle(subscription.billingCycleEnum))
-
-                    Text("•")
-
-                    Text(renewalDateText)
-                }
-                .font(.subheadline)
-                .foregroundStyle(theme.secondaryText)
-                .lineLimit(1)
+                Text("\(t.billingCycle(subscription.billingCycleEnum)) · \(renewalDateText)")
+                    .font(.footnote)
+                    .foregroundStyle(theme.secondaryText)
+                    .lineLimit(1)
             }
 
             Spacer(minLength: 8)
 
-            VStack(alignment: .trailing, spacing: 5) {
+            VStack(alignment: .trailing, spacing: 3) {
                 Text(CurrencyHelper.format(subscription.price, currency: subscription.currency))
-                    .font(.headline)
+                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
                     .foregroundStyle(theme.primaryText)
 
                 if subscription.currency != displayCurrency {
                     Text("≈ \(CurrencyHelper.format(displayedPrice, currency: displayCurrency))")
-                        .font(.caption)
+                        .font(.caption2)
+                        .monospacedDigit()
                         .foregroundStyle(theme.secondaryText)
                 }
 
                 Text(paymentText)
-                    .font(.caption2)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(isUrgent ? .white : paymentColor)
-                    .padding(.horizontal, isUrgent ? 8 : 0)
-                    .padding(.vertical, isUrgent ? 3 : 0)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(isUrgent ? paymentColor : theme.secondaryText)
+                    .padding(.horizontal, isUrgent ? 6 : 0)
+                    .padding(.vertical, isUrgent ? 2 : 0)
                     .background {
                         if isUrgent {
-                            Capsule().fill(paymentColor)
+                            Capsule().fill(paymentColor.opacity(0.15))
                         }
                     }
             }
         }
-        .padding(14)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
         .background(theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: theme.shadow, radius: 8, y: 4)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityDescription)
     }
