@@ -212,6 +212,34 @@ struct AppText {
         language == .english ? "Remind before" : "Önceden hatırlat"
     }
 
+    var searchServices: String {
+        language == .english ? "Search or type a name" : "Ara veya bir ad yaz"
+    }
+
+    var otherService: String {
+        language == .english ? "Other" : "Diğer"
+    }
+
+    var back: String {
+        language == .english ? "Back" : "Geri"
+    }
+
+    var noReminder: String {
+        language == .english ? "No reminder" : "Hatırlatma yok"
+    }
+
+    func addCustomService(_ name: String) -> String {
+        language == .english ? "Add “\(name)”" : "“\(name)” ekle"
+    }
+
+    /// "1 day before", "1, 3 days before", "1, 3, 7 gün önce".
+    func remindersSummary(_ days: [Int]) -> String {
+        guard !days.isEmpty else { return noReminder }
+        let list = days.map(String.init).joined(separator: ", ")
+        if language == .turkish { return "\(list) gün önce" }
+        return days == [1] ? "1 day before" : "\(list) days before"
+    }
+
     var deleteSubscription: String {
         language == .english ? "Delete Subscription" : "Aboneliği Sil"
     }

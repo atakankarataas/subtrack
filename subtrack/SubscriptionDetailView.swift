@@ -72,8 +72,9 @@ struct SubscriptionDetailView: View {
                         subtitle: renewalSummaryText,
                         showsEditHints: true
                     )
+                    .brandHero(name: name, theme: theme)
 
-                    SubscriptionOptionsCard(
+                    SubscriptionOptionChips(
                         billingCycle: $billingCycle,
                         nextPaymentDate: $nextPaymentDate,
                         notificationDays: $notificationDays,

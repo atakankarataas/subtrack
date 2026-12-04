@@ -123,6 +123,8 @@ struct SheetHeaderBar: View {
     let theme: AppThemeOption
     let cancelTitle: String
     let onCancel: () -> Void
+    /// Draws the leading action as "‹ Back" instead of plain text.
+    var showsBackChevron = false
     var confirmTitle: String?
     var confirmDisabled = false
     var onConfirm: (() -> Void)?
@@ -136,9 +138,17 @@ struct SheetHeaderBar: View {
                 .padding(.horizontal, 80)
 
             HStack {
-                Button(cancelTitle, action: onCancel)
-                    .font(.body)
-                    .foregroundStyle(theme.secondaryText)
+                Button(action: onCancel) {
+                    HStack(spacing: 3) {
+                        if showsBackChevron {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 15, weight: .semibold))
+                        }
+                        Text(cancelTitle)
+                    }
+                }
+                .font(.body)
+                .foregroundStyle(theme.secondaryText)
 
                 Spacer()
 
