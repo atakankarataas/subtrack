@@ -116,57 +116,6 @@ enum FormMetrics {
     static let cardPadding: CGFloat = 16
 }
 
-/// Sheet top bar: small text actions either side, a centered title. Replaces
-/// the system bar, whose glass buttons dwarfed the title.
-struct SheetHeaderBar: View {
-    let title: String
-    let theme: AppThemeOption
-    let cancelTitle: String
-    let onCancel: () -> Void
-    /// Draws the leading action as "‹ Back" instead of plain text.
-    var showsBackChevron = false
-    var confirmTitle: String?
-    var confirmDisabled = false
-    var onConfirm: (() -> Void)?
-
-    var body: some View {
-        ZStack {
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(theme.primaryText)
-                .lineLimit(1)
-                .padding(.horizontal, 80)
-
-            HStack {
-                Button(action: onCancel) {
-                    HStack(spacing: 3) {
-                        if showsBackChevron {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: 15, weight: .semibold))
-                        }
-                        Text(cancelTitle)
-                    }
-                }
-                .font(.body)
-                .foregroundStyle(theme.secondaryText)
-
-                Spacer()
-
-                if let confirmTitle, let onConfirm {
-                    Button(confirmTitle, action: onConfirm)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(confirmDisabled ? theme.secondaryText.opacity(0.5) : theme.accent)
-                        .disabled(confirmDisabled)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 20)
-        .frame(height: 52)
-        .background(theme.background)
-    }
-}
-
 /// Small pills used for both the billing period (one choice) and the
 /// reminders (any number). Selection is a soft tint, never a solid fill:
 /// solid accent is kept for the sheet's main action alone.

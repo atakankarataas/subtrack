@@ -212,6 +212,10 @@ struct AppText {
         language == .english ? "Remind before" : "Önceden hatırlat"
     }
 
+    var save: String {
+        language == .english ? "Save" : "Kaydet"
+    }
+
     var searchServices: String {
         language == .english ? "Search or type a name" : "Ara veya bir ad yaz"
     }

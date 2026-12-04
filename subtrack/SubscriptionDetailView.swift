@@ -72,7 +72,7 @@ struct SubscriptionDetailView: View {
                         subtitle: renewalSummaryText,
                         showsEditHints: true
                     )
-                    .brandHero(name: name, theme: theme)
+                    .formHero(theme: theme)
 
                     SubscriptionOptionChips(
                         billingCycle: $billingCycle,
@@ -92,21 +92,26 @@ struct SubscriptionDetailView: View {
             .scrollDismissesKeyboard(.interactively)
             .background(theme.background)
             .safeAreaInset(edge: .top, spacing: 0) {
-                SheetHeaderBar(
+                SheetTopBar(
                     title: t.edit,
                     theme: theme,
-                    cancelTitle: t.cancel,
-                    onCancel: {
+                    onClose: {
                         saveTask?.cancel()
                         dismiss()
-                    },
-                    confirmTitle: t.done,
-                    confirmDisabled: isSaving || hasInvalidChanges,
-                    onConfirm: {
-                        focusedField = nil
-                        saveChanges()
                     }
                 )
+                .disabled(isSaving)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                SheetPrimaryButton(
+                    title: t.save,
+                    theme: theme,
+                    isLoading: isSaving,
+                    isDisabled: hasInvalidChanges
+                ) {
+                    focusedField = nil
+                    saveChanges()
+                }
             }
             .onAppear {
                 withAnimation(.easeOut(duration: 0.2)) {
@@ -170,18 +175,18 @@ struct SubscriptionDetailView: View {
         return "\(t.renewsOn(date)) • \(t.daysRemaining(days))"
     }
 
+    /// Kept light: it is rarely used and must not compete with Save.
     private var deleteButton: some View {
         Button(role: .destructive) {
             focusedField = nil
             showDeleteAlert = true
         } label: {
             Label(t.deleteSubscription, systemImage: "trash")
-                .font(.system(size: 16, weight: .medium))
-                .frame(maxWidth: .infinity)
-                .frame(height: 48)
-                .background(theme.card)
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(.red)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
     }

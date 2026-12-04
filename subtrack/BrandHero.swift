@@ -1,22 +1,19 @@
 import SwiftUI
 
-// Pieces of the add and edit sheets that carry the service's own colour, so
-// every subscription feels like its own thing rather than a generic form.
+// Shared chrome of the add and edit sheets.
 
 extension View {
-    /// Wraps content in a card tinted with the brand colour of `name`
-    /// (Spotify green, Netflix red; a stable colour for unknown names).
-    func brandHero(name: String, theme: AppThemeOption) -> some View {
-        modifier(BrandHeroBackground(name: name, theme: theme))
+    /// Wraps the icon, name and price in a card with a soft wash of the
+    /// theme colour, so the sheet follows the theme like the rest of the app.
+    func formHero(theme: AppThemeOption) -> some View {
+        modifier(FormHeroBackground(theme: theme))
     }
 }
 
-private struct BrandHeroBackground: ViewModifier {
-    let name: String
+private struct FormHeroBackground: ViewModifier {
     let theme: AppThemeOption
 
     func body(content: Content) -> some View {
-        let tint = BrandCatalog.mark(for: name).tint
         let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
 
         content
@@ -29,17 +26,98 @@ private struct BrandHeroBackground: ViewModifier {
                     .overlay {
                         shape.fill(
                             LinearGradient(
-                                colors: [tint.opacity(0.42), tint.opacity(0.10)],
+                                colors: [theme.accent.opacity(0.20), theme.accent.opacity(0.04)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
                         )
                     }
                     .overlay {
-                        shape.strokeBorder(tint.opacity(0.28), lineWidth: 1)
+                        shape.strokeBorder(theme.accent.opacity(0.18), lineWidth: 1)
                     }
             }
-            .animation(.easeInOut(duration: 0.3), value: name)
+    }
+}
+
+/// Sheet top bar: round icon buttons (back on the left when there is a step
+/// to go back to, close on the right) around a small title. Text buttons
+/// like Cancel / Done looked heavier than the title they framed.
+struct SheetTopBar: View {
+    var title: String?
+    let theme: AppThemeOption
+    var onBack: (() -> Void)?
+    let onClose: () -> Void
+
+    var body: some View {
+        ZStack {
+            if let title {
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(theme.primaryText)
+                    .lineLimit(1)
+                    .padding(.horizontal, 60)
+            }
+
+            HStack {
+                if let onBack {
+                    circleButton("chevron.left", action: onBack)
+                }
+
+                Spacer()
+
+                circleButton("xmark", action: onClose)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 56)
+    }
+
+    private func circleButton(_ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(theme.secondaryText)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(theme.subtleFill))
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressableButtonStyle(pressedScale: 0.9))
+    }
+}
+
+/// The one solid, theme-coloured button of a sheet: Add or Save.
+struct SheetPrimaryButton: View {
+    let title: String
+    let theme: AppThemeOption
+    var isLoading = false
+    var isDisabled = false
+    let action: () -> Void
+
+    var body: some View {
+        let inactive = isDisabled && !isLoading
+
+        Button(action: action) {
+            Group {
+                if isLoading {
+                    ProgressView()
+                        .tint(theme.onAccent)
+                } else {
+                    Text(title)
+                        .font(.system(size: 17, weight: .semibold))
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 52)
+            .background(inactive ? theme.subtleFill : theme.accent)
+            .foregroundStyle(inactive ? theme.secondaryText : theme.onAccent)
+            .clipShape(Capsule())
+        }
+        .disabled(isDisabled || isLoading)
+        .buttonStyle(PressableButtonStyle())
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+        .background(theme.background)
     }
 }
 
@@ -145,105 +223,5 @@ struct SubscriptionOptionChips: View {
         .onChange(of: nextPaymentDate) {
             isPickingDate = false
         }
-    }
-}
-
-/// Calculator-style keypad for the price: big keys, no system keyboard
-/// sliding over the form, and a decimal key that matches the app language.
-struct AmountPad: View {
-    @Binding var text: String
-    let decimalSeparator: String
-    let theme: AppThemeOption
-
-    private let maxIntegerDigits = 7
-
-    var body: some View {
-        let rows: [[Key]] = [
-            [.digit("1"), .digit("2"), .digit("3")],
-            [.digit("4"), .digit("5"), .digit("6")],
-            [.digit("7"), .digit("8"), .digit("9")],
-            [.separator, .digit("0"), .delete],
-        ]
-
-        VStack(spacing: 6) {
-            ForEach(rows.indices, id: \.self) { row in
-                HStack(spacing: 6) {
-                    ForEach(rows[row], id: \.self) { key in
-                        Button {
-                            press(key)
-                        } label: {
-                            label(for: key)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 56)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(KeyButtonStyle(theme: theme))
-                    }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func label(for key: Key) -> some View {
-        switch key {
-        case .digit(let digit):
-            Text(digit)
-                .font(.system(size: 26, weight: .medium, design: .rounded))
-                .foregroundStyle(theme.primaryText)
-        case .separator:
-            Text(decimalSeparator)
-                .font(.system(size: 26, weight: .medium, design: .rounded))
-                .foregroundStyle(theme.primaryText)
-        case .delete:
-            Image(systemName: "delete.left")
-                .font(.system(size: 21, weight: .medium))
-                .foregroundStyle(theme.secondaryText)
-        }
-    }
-
-    private func press(_ key: Key) {
-        HapticManager.selection()
-
-        switch key {
-        case .digit(let digit):
-            let parts = text.components(separatedBy: decimalSeparator)
-            if parts.count == 2 {
-                guard parts[1].count < 2 else { return }
-            } else {
-                guard parts[0].count < maxIntegerDigits else { return }
-                // "0" followed by a digit becomes that digit, not "05".
-                if text == "0" {
-                    text = digit
-                    return
-                }
-            }
-            text += digit
-        case .separator:
-            guard !text.contains(decimalSeparator) else { return }
-            text = (text.isEmpty ? "0" : text) + decimalSeparator
-        case .delete:
-            guard !text.isEmpty else { return }
-            text.removeLast()
-        }
-    }
-
-    private enum Key: Hashable {
-        case digit(String)
-        case separator
-        case delete
-    }
-}
-
-private struct KeyButtonStyle: ButtonStyle {
-    let theme: AppThemeOption
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(configuration.isPressed ? theme.subtleFill : .clear)
-            )
-            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
     }
 }

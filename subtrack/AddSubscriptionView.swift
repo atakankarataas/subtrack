@@ -1,9 +1,9 @@
 import SwiftUI
 import SwiftData
 
-/// Two steps: pick the service, then type the amount. Most subscriptions are
-/// well-known services, so choosing one is faster than filling in a form, and
-/// the amount screen takes on that service's colour.
+/// Two steps: pick the service, then the same card-and-chips screen as edit.
+/// Most subscriptions are well-known services, so choosing one is faster
+/// than typing a name.
 struct AddSubscriptionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -27,7 +27,7 @@ struct AddSubscriptionView: View {
     @State private var saveTask: Task<Void, Never>?
     @State private var operationError: String?
 
-    @FocusState private var isNameFocused: Bool
+    @FocusState private var focusedField: SubscriptionFormField?
     @FocusState private var isSearchFocused: Bool
 
     @AppStorage("selectedTheme") private var selectedTheme = AppThemeOption.mint.rawValue
@@ -44,10 +44,6 @@ struct AddSubscriptionView: View {
 
     private var t: AppText {
         AppText(language: language)
-    }
-
-    private var decimalSeparator: String {
-        language == .turkish ? "," : "."
     }
 
     var body: some View {
@@ -88,11 +84,10 @@ struct AddSubscriptionView: View {
 
     private var serviceStep: some View {
         VStack(spacing: 0) {
-            SheetHeaderBar(
+            SheetTopBar(
                 title: t.newSubscription,
                 theme: theme,
-                cancelTitle: t.cancel,
-                onCancel: { dismiss() }
+                onClose: { dismiss() }
             )
 
             searchField
@@ -248,39 +243,30 @@ struct AddSubscriptionView: View {
         withAnimation(.spring(response: 0.38, dampingFraction: 0.88)) {
             step = .amount
         }
-        // A custom subscription has no name yet: start there.
-        if service.isEmpty {
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(350))
-                isNameFocused = true
-            }
+        // Go straight to typing: the price for a known service, the name
+        // for "Other". Wait for the step transition so the keyboard does not
+        // fight the animation.
+        let field: SubscriptionFormField = service.isEmpty ? .name : .price
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            focusedField = field
         }
     }
 
-    // MARK: - Step 2: amount
+    // MARK: - Step 2: details
 
     private var amountStep: some View {
-        VStack(spacing: 0) {
-            SheetHeaderBar(
-                title: name.isEmpty ? t.newSubscription : name,
-                theme: theme,
-                cancelTitle: t.back,
-                onCancel: {
-                    isNameFocused = false
-                    withAnimation(.spring(response: 0.38, dampingFraction: 0.88)) {
-                        step = .service
-                    }
-                },
-                showsBackChevron: true
-            )
-            .disabled(isSaving)
-
-            // Card and options sit centred in whatever height is left
-            // above the keypad, instead of leaving a hole under them.
-            VStack(spacing: 14) {
-                Spacer(minLength: 4)
-
-                heroCard
+        ScrollView {
+            VStack(spacing: 16) {
+                SubscriptionFormHeader(
+                    name: $name,
+                    priceText: $price,
+                    currency: $currency,
+                    focus: $focusedField,
+                    theme: theme,
+                    t: t
+                )
+                .formHero(theme: theme)
 
                 SubscriptionOptionChips(
                     billingCycle: $billingCycle,
@@ -293,91 +279,45 @@ struct AddSubscriptionView: View {
                 if !notificationDays.isEmpty {
                     ReminderPermissionNote(language: language, theme: theme)
                 }
-
-                Spacer(minLength: 8)
             }
             .padding(.horizontal, 16)
-
-            AmountPad(text: $price, decimalSeparator: decimalSeparator, theme: theme)
-                .padding(.horizontal, 12)
-                .simultaneousGesture(TapGesture().onEnded { isNameFocused = false })
-
-            addButton
-                .padding(.top, 10)
+            .padding(.top, 4)
+            .padding(.bottom, 24)
         }
-    }
-
-    private var heroCard: some View {
-        VStack(spacing: 10) {
-            BrandMarkView(name: name, size: 60)
-
-            TextField(t.name, text: $name)
-                .font(.system(size: 20, weight: .semibold))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(theme.primaryText)
-                .focused($isNameFocused)
-                .submitLabel(.done)
-
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Menu {
-                    ForEach(DisplayCurrencyOption.allCases) { option in
-                        Button(option.label) {
-                            HapticManager.selection()
-                            currency = option.rawValue
-                        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            SheetTopBar(
+                title: t.newSubscription,
+                theme: theme,
+                onBack: {
+                    focusedField = nil
+                    withAnimation(.spring(response: 0.38, dampingFraction: 0.88)) {
+                        step = .service
                     }
-                } label: {
-                    HStack(spacing: 3) {
-                        Text(CurrencyHelper.symbol(for: currency))
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 10, weight: .bold))
-                    }
-                    .font(.system(size: 24, weight: .semibold, design: .rounded))
-                    .foregroundStyle(theme.secondaryText)
+                },
+                onClose: {
+                    saveTask?.cancel()
+                    dismiss()
                 }
-
-                Text(price.isEmpty ? "0" : price)
-                    .font(.system(size: 46, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(price.isEmpty ? theme.secondaryText.opacity(0.5) : theme.primaryText)
-                    .contentTransition(.numericText())
-                    .animation(.snappy(duration: 0.18), value: price)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+            )
+            .disabled(isSaving)
+        }
+        // Stays above the keyboard, so Add is one tap after typing the price.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            SheetPrimaryButton(
+                title: t.add,
+                theme: theme,
+                isLoading: isSaving,
+                isDisabled: isFormInvalid
+            ) {
+                focusedField = nil
+                saveSubscription()
             }
         }
-        .brandHero(name: name, theme: theme)
-    }
-
-    private var addButton: some View {
-        Button {
-            isNameFocused = false
-            saveSubscription()
-        } label: {
-            Group {
-                if isSaving {
-                    ProgressView()
-                        .tint(theme.onAccent)
-                } else {
-                    Text(t.add)
-                        .font(.system(size: 17, weight: .semibold))
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 52)
-            .background(isFormInvalid && !isSaving ? theme.subtleFill : theme.accent)
-            .foregroundStyle(isFormInvalid && !isSaving ? theme.secondaryText : theme.onAccent)
-            .clipShape(Capsule())
-        }
-        .disabled(isFormInvalid || isSaving)
-        .buttonStyle(PressableButtonStyle())
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
     }
 
     private var parsedPrice: Double? {
-        // The pad only ever writes digits and the language's own separator.
-        PriceParser.parse(price, locale: language.locale)
+        PriceParser.parse(price)
     }
 
     private var isFormInvalid: Bool {
