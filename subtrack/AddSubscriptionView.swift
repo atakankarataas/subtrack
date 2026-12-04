@@ -35,8 +35,7 @@ struct AddSubscriptionView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
+        ScrollView {
                 VStack(spacing: 18) {
                     SubscriptionFormHeader(
                         name: $name,
@@ -70,21 +69,21 @@ struct AddSubscriptionView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(theme.background)
-            .safeAreaInset(edge: .bottom) { addButton }
-            .navigationTitle(t.newSubscription)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                // No keyboard "Done" bar: it sat on top of the Add button.
-                // Add stays above the keyboard and finishes the flow.
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(t.cancel) {
+            .safeAreaInset(edge: .top, spacing: 0) {
+                SheetHeaderBar(
+                    title: t.newSubscription,
+                    theme: theme,
+                    cancelTitle: t.cancel,
+                    onCancel: {
                         saveTask?.cancel()
                         dismiss()
                     }
-                    .disabled(isSaving)
-                }
+                )
+                .disabled(isSaving)
             }
-        }
+            // No keyboard "Done" bar: it sat on top of the Add button.
+            // Add stays above the keyboard and finishes the flow.
+            .safeAreaInset(edge: .bottom) { addButton }
         .onAppear {
             currency = DisplayCurrencyOption.validatedCode(selectedDisplayCurrency)
             withAnimation(.easeOut(duration: 0.2)) {

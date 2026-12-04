@@ -68,6 +68,95 @@ struct SubscriptionFormHeader: View {
     }
 }
 
+/// One size scale for every sheet control, so nothing looks oversized next
+/// to its neighbour: 15 pt labels, 36 pt controls, 16 pt card corners.
+enum FormMetrics {
+    static let labelFont = Font.subheadline
+    static let controlFont = Font.subheadline.weight(.medium)
+    static let controlHeight: CGFloat = 36
+    static let cardRadius: CGFloat = 16
+    static let cardPadding: CGFloat = 16
+}
+
+/// Sheet top bar: small text actions either side, a centered title. Replaces
+/// the system bar, whose glass buttons dwarfed the title.
+struct SheetHeaderBar: View {
+    let title: String
+    let theme: AppThemeOption
+    let cancelTitle: String
+    let onCancel: () -> Void
+    var confirmTitle: String?
+    var confirmDisabled = false
+    var onConfirm: (() -> Void)?
+
+    var body: some View {
+        ZStack {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(theme.primaryText)
+                .lineLimit(1)
+                .padding(.horizontal, 80)
+
+            HStack {
+                Button(cancelTitle, action: onCancel)
+                    .font(.body)
+                    .foregroundStyle(theme.secondaryText)
+
+                Spacer()
+
+                if let confirmTitle, let onConfirm {
+                    Button(confirmTitle, action: onConfirm)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(confirmDisabled ? theme.secondaryText.opacity(0.5) : theme.accent)
+                        .disabled(confirmDisabled)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 20)
+        .frame(height: 52)
+        .background(theme.background)
+    }
+}
+
+/// Equal-width pills used for both the billing period (one choice) and the
+/// reminders (any number), so the two cards read as one form.
+struct FormSegments<Value: Hashable>: View {
+    let options: [Value]
+    let isSelected: (Value) -> Bool
+    let title: (Value) -> String
+    let theme: AppThemeOption
+    let onTap: (Value) -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(options, id: \.self) { option in
+                let selected = isSelected(option)
+                Button {
+                    HapticManager.selection()
+                    withAnimation(.spring(response: 0.24, dampingFraction: 0.85)) {
+                        onTap(option)
+                    }
+                } label: {
+                    Text(title(option))
+                        .font(FormMetrics.controlFont)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .foregroundStyle(selected ? theme.onAccent : theme.primaryText)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: FormMetrics.controlHeight)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(selected ? theme.accent : theme.subtleFill)
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableButtonStyle(pressedScale: 0.96))
+            }
+        }
+    }
+}
+
 /// Billing period and next payment date.
 struct SubscriptionScheduleCard: View {
     @Binding var billingCycle: BillingCycle
@@ -76,46 +165,52 @@ struct SubscriptionScheduleCard: View {
     let t: AppText
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text(t.period)
+                    .font(FormMetrics.labelFont)
                     .foregroundStyle(theme.secondaryText)
 
-                Spacer()
-
-                Picker(t.period, selection: $billingCycle) {
-                    ForEach(BillingCycle.allCases, id: \.self) { cycle in
-                        Text(t.billingCycle(cycle)).tag(cycle)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 222)
+                FormSegments(
+                    options: BillingCycle.allCases,
+                    isSelected: { $0 == billingCycle },
+                    title: { t.billingCycle($0) },
+                    theme: theme,
+                    onTap: { billingCycle = $0 }
+                )
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 58)
+            .padding(FormMetrics.cardPadding)
 
             Rectangle()
                 .fill(theme.hairline)
                 .frame(height: 0.5)
-                .padding(.leading, 16)
+                .padding(.leading, FormMetrics.cardPadding)
 
-            DatePicker(
-                t.nextPayment,
-                selection: $nextPaymentDate,
-                in: Calendar.current.startOfDay(for: Date())...,
-                displayedComponents: .date
-            )
-            .foregroundStyle(theme.secondaryText)
-            .padding(.horizontal, 16)
-            .frame(minHeight: 58)
+            HStack {
+                Text(t.nextPayment)
+                    .font(FormMetrics.labelFont)
+                    .foregroundStyle(theme.secondaryText)
+
+                Spacer()
+
+                DatePicker(
+                    t.nextPayment,
+                    selection: $nextPaymentDate,
+                    in: Calendar.current.startOfDay(for: Date())...,
+                    displayedComponents: .date
+                )
+                .labelsHidden()
+                .tint(theme.accent)
+            }
+            .padding(.horizontal, FormMetrics.cardPadding)
+            .padding(.vertical, 10)
         }
-        .font(.body)
         .background(theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: FormMetrics.cardRadius, style: .continuous))
     }
 }
 
-/// The 1 / 3 / 7 days-before reminder chips.
+/// The 1 / 3 / 7 days-before reminders.
 struct SubscriptionReminderCard: View {
     @Binding var notificationDays: Set<Int>
     let theme: AppThemeOption
@@ -123,53 +218,32 @@ struct SubscriptionReminderCard: View {
     let language: AppLanguageOption
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(t.reminder)
-                .font(.body)
+                .font(FormMetrics.labelFont)
                 .foregroundStyle(theme.secondaryText)
 
-            HStack(spacing: 8) {
-                chip(day: 1)
-                chip(day: 3)
-                chip(day: 7)
-            }
+            FormSegments(
+                options: [1, 3, 7],
+                isSelected: { notificationDays.contains($0) },
+                title: { t.daysBefore($0) },
+                theme: theme,
+                onTap: { day in
+                    if notificationDays.contains(day) {
+                        notificationDays.remove(day)
+                    } else {
+                        notificationDays.insert(day)
+                    }
+                }
+            )
 
             if !notificationDays.isEmpty {
                 ReminderPermissionNote(language: language, theme: theme)
             }
         }
-        .padding(16)
+        .padding(FormMetrics.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-    }
-
-    private func chip(day: Int) -> some View {
-        let isSelected = notificationDays.contains(day)
-
-        return Button {
-            HapticManager.selection()
-            withAnimation(.spring(response: 0.24, dampingFraction: 0.8)) {
-                if isSelected {
-                    notificationDays.remove(day)
-                } else {
-                    notificationDays.insert(day)
-                }
-            }
-        } label: {
-            HStack(spacing: 5) {
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 11, weight: .bold))
-                }
-                Text(t.daysBefore(day))
-            }
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(isSelected ? theme.onAccent : theme.primaryText)
-            .padding(.horizontal, 14)
-            .frame(height: 36)
-            .background(Capsule().fill(isSelected ? theme.accent : theme.subtleFill))
-        }
-        .buttonStyle(PressableButtonStyle(pressedScale: 0.94))
+        .clipShape(RoundedRectangle(cornerRadius: FormMetrics.cardRadius, style: .continuous))
     }
 }

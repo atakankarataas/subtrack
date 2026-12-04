@@ -60,8 +60,7 @@ struct SubscriptionDetailView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
+        ScrollView {
                 VStack(spacing: 18) {
                     SubscriptionFormHeader(
                         name: $name,
@@ -96,25 +95,22 @@ struct SubscriptionDetailView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(theme.background)
-            .navigationTitle(t.edit)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(t.cancel) {
+            .safeAreaInset(edge: .top, spacing: 0) {
+                SheetHeaderBar(
+                    title: t.edit,
+                    theme: theme,
+                    cancelTitle: t.cancel,
+                    onCancel: {
                         saveTask?.cancel()
                         dismiss()
-                    }
-                    .disabled(isSaving)
-                }
-
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(t.done) {
+                    },
+                    confirmTitle: t.done,
+                    confirmDisabled: isSaving || hasInvalidChanges,
+                    onConfirm: {
                         focusedField = nil
                         saveChanges()
                     }
-                    .fontWeight(.semibold)
-                    .disabled(isSaving || hasInvalidChanges)
-                }
+                )
             }
             .onAppear {
                 withAnimation(.easeOut(duration: 0.2)) {
@@ -153,7 +149,6 @@ struct SubscriptionDetailView: View {
             } message: {
                 Text(operationError ?? "")
             }
-        }
     }
 
     /// 0 while the field holds something that is not a valid price.
@@ -185,9 +180,9 @@ struct SubscriptionDetailView: View {
             showDeleteAlert = true
         } label: {
             Label(t.deleteSubscription, systemImage: "trash")
-                .font(.body.weight(.medium))
+                .font(.system(size: 16, weight: .medium))
                 .frame(maxWidth: .infinity)
-                .frame(height: 52)
+                .frame(height: 48)
                 .background(theme.card)
                 .foregroundStyle(.red)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
