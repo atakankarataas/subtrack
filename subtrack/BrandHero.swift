@@ -3,39 +3,17 @@ import SwiftUI
 // Shared chrome of the add and edit sheets.
 
 extension View {
-    /// Wraps the icon, name and price in a card with a soft wash of the
-    /// theme colour, so the sheet follows the theme like the rest of the app.
+    /// Plain card around the icon, name and price. No colour: the theme
+    /// colour is kept for the one action button of the sheet.
     func formHero(theme: AppThemeOption) -> some View {
-        modifier(FormHeroBackground(theme: theme))
-    }
-}
-
-private struct FormHeroBackground: ViewModifier {
-    let theme: AppThemeOption
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
-
-        content
-            .padding(.vertical, 22)
+        self
+            .padding(.vertical, 18)
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity)
-            .background {
-                shape
+            .background(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .fill(theme.card)
-                    .overlay {
-                        shape.fill(
-                            LinearGradient(
-                                colors: [theme.accent.opacity(0.20), theme.accent.opacity(0.04)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                    }
-                    .overlay {
-                        shape.strokeBorder(theme.accent.opacity(0.18), lineWidth: 1)
-                    }
-            }
+            )
     }
 }
 

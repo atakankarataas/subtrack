@@ -21,8 +21,8 @@ struct SubscriptionFormHeader: View {
     var showsEditHints = false
 
     var body: some View {
-        VStack(spacing: 10) {
-            BrandMarkView(name: name, size: 60)
+        VStack(spacing: 8) {
+            BrandMarkView(name: name, size: 52)
                 .animation(.easeInOut(duration: 0.25), value: name)
 
             if showsEditHints {
@@ -75,7 +75,6 @@ struct SubscriptionFormHeader: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 6)
     }
 
     private var nameField: some View {

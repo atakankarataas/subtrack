@@ -14,6 +14,8 @@ struct AddSubscriptionView: View {
     }
 
     @State private var step: Step = .service
+    // Opens at half height like the edit sheet; the user can still pull it up.
+    @State private var detent: PresentationDetent = .medium
     @State private var query = ""
     @State private var name = ""
     @State private var price = ""
@@ -58,6 +60,8 @@ struct AddSubscriptionView: View {
             }
         }
         .background(theme.background)
+        .presentationDetents([.medium, .large], selection: $detent)
+        .presentationDragIndicator(.visible)
         .onAppear {
             currency = DisplayCurrencyOption.validatedCode(selectedDisplayCurrency)
         }
@@ -104,12 +108,13 @@ struct AddSubscriptionView: View {
                         columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4),
                         spacing: 18
                     ) {
-                        ForEach(filteredServices, id: \.self) { service in
-                            serviceTile(service)
-                        }
-
+                        // First, where it is found without scrolling.
                         if query.isEmpty {
                             otherTile
+                        }
+
+                        ForEach(filteredServices, id: \.self) { service in
+                            serviceTile(service)
                         }
                     }
                 }
