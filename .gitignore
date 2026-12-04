@@ -1,0 +1,12 @@
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+*.xcscmblueprint
+
+# macOS
+.DS_Store
+
+# Claude Code
+.claude/worktrees/
