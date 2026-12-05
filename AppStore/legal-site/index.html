@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subtrack: Privacy &amp; Support</title>
+<meta name="description" content="Privacy policy and support for Subtrack, the subscription tracker for iPhone.">
+<style>
+  :root { color-scheme: light dark; --bg:#f6f6f4; --fg:#16161a; --muted:#5d5d66; --card:#fff; --line:#e4e4e0; --accent:#2f6fed; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f0f12; --fg:#f2f2f4; --muted:#a0a0aa; --card:#18181d; --line:#2a2a31; --accent:#7aa2ff; } }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+  body { margin:0; background:var(--bg); color:var(--fg); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+  header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:2.5rem; }
+  .brand { font-weight:700; font-size:1.15rem; color:var(--fg); text-decoration:none; }
+  nav a { color:var(--muted); text-decoration:none; margin-left:1rem; }
+  nav a:hover, a:hover { color:var(--accent); }
+  h1 { font-size: clamp(2rem, 5vw, 2.8rem); line-height:1.15; margin:0 0 .75rem; letter-spacing:-.02em; }
+  h2 { font-size:1.5rem; margin:3rem 0 1rem; letter-spacing:-.01em; }
+  h3 { font-size:1.05rem; margin:1.5rem 0 .25rem; }
+  p, li { color:var(--muted); }
+  strong { color:var(--fg); }
+  a { color:var(--accent); }
+  .lead { font-size:1.1rem; }
+  .date { font-size:.9rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:1.25rem 1.5rem; margin:1rem 0; }
+  .pills { display:flex; flex-wrap:wrap; gap:.5rem; margin:1.25rem 0; padding:0; list-style:none; }
+  .pills li { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:.3rem .85rem; font-size:.9rem; color:var(--fg); }
+  hr { border:0; border-top:1px solid var(--line); margin:3.5rem 0; }
+  footer { margin-top:4rem; font-size:.85rem; color:var(--muted); }
+  a:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a class="brand" href="#top" id="top">Subtrack</a>
+  <nav aria-label="Sections"><a href="#privacy">Privacy</a><a href="#support">Support</a><a href="#tr" lang="tr">Türkçe</a></nav>
+</header>
+
+<h1>Your subscriptions stay on your iPhone.</h1>
+<p class="lead">Subtrack has no accounts, no analytics and no ads. This page explains the few network requests the app makes and how to get help.</p>
+<p class="date">Updated December 5, 2026</p>
+<ul class="pills" aria-label="Summary">
+  <li>No account</li><li>No tracking</li><li>No ads</li><li>Data stays on device</li>
+</ul>
+
+<section id="privacy">
+<h2>Privacy Policy</h2>
+
+<h3>What Subtrack stores</h3>
+<p>The subscriptions you add (name, price, currency, billing period, next payment date and reminder days) and your settings (language, display currency, appearance) are stored only on your device. They are not sent to us or to anyone else. We do not run any server that receives your data.</p>
+
+<h3>Service icons</h3>
+<p>To show a service's real icon, Subtrack looks up the subscription name with Apple's public App Store search (itunes.apple.com). For a small set of well-known services the icon is loaded from Google's favicon service (google.com) using that service's own web address. These requests contain only the service name or web address, with no identifier for you or your device. Downloaded icons are cached on your device. You can turn this off in <strong>Settings → Real app icons</strong>, which also deletes the cached icons.</p>
+
+<h3>Exchange rates</h3>
+<p>To convert prices into your display currency, Subtrack downloads public exchange rates from Frankfurter (frankfurter.dev / frankfurter.app). The request contains only currency codes. Rates are cached on your device.</p>
+
+<h3>What these providers see</h3>
+<p>Like any website, Apple, Google and Frankfurter receive ordinary network information such as your IP address when the app contacts them. Their own privacy policies apply. Subtrack does not send them your subscription list, prices or any account information.</p>
+
+<h3>Notifications</h3>
+<p>Payment reminders are local notifications scheduled on your device. Subtrack asks for permission only when you add a reminder. No push service is used.</p>
+
+<h3>Tracking and sharing</h3>
+<p>Subtrack does not collect personal data, does not use analytics or advertising SDKs, does not use the advertising identifier and does not track you across apps or websites. We do not sell or share data, because we do not have any.</p>
+
+<h3>Deleting your data</h3>
+<p>Swipe left on a subscription, or open it and tap <strong>Delete Subscription</strong>. Deleting the app removes all of its data from your device.</p>
+
+<h3>Children</h3>
+<p>Subtrack is not directed at children and collects no data from anyone.</p>
+
+<h3>Changes</h3>
+<p>If this policy changes, the new version will be posted on this page with a new date.</p>
+</section>
+
+<hr>
+
+<section id="support">
+<h2>Support</h2>
+<div class="card">
+  <h3>Prices look wrong after changing currency?</h3>
+  <p>Check the rates line under your totals. If it says “Cached rates”, the app could not reach the rate service and is using the last rates it saved; they update when you are online again.</p>
+  <h3>Not getting reminders?</h3>
+  <p>Open iOS Settings → Notifications → Subtrack and allow notifications. Reminders are set per subscription in its edit screen.</p>
+  <h3>An icon is wrong or missing?</h3>
+  <p>Icons are matched by name. Try the service's exact name, or turn off <strong>Real app icons</strong> in Settings to use letter icons.</p>
+</div>
+<p><strong>Still need help?</strong> Email <a href="mailto:atakankaratas100@gmail.com">atakankaratas100@gmail.com</a> with your iPhone model, iOS version, Subtrack version and the steps that cause the problem.</p>
+</section>
+
+<hr>
+
+<section id="tr" lang="tr">
+<h2>Türkçe</h2>
+<h3>Gizlilik</h3>
+<p>Subtrack'te hesap, analiz ve reklam yoktur. Eklediğin abonelikler (ad, fiyat, para birimi, periyot, sonraki ödeme tarihi, hatırlatmalar) ve ayarların yalnızca cihazında saklanır; bize ya da başka birine gönderilmez.</p>
+<p>Servis ikonlarını göstermek için abonelik adı Apple'ın herkese açık App Store aramasında (itunes.apple.com) aranır; bazı bilinen servislerin ikonu Google'ın favicon servisinden (google.com) servisin web adresiyle alınır. Bu isteklerde seni ya da cihazını tanımlayan bir bilgi yoktur. Bu özelliği <strong>Ayarlar → Gerçek uygulama ikonları</strong> bölümünden kapatabilirsin; kapatınca kayıtlı ikonlar da silinir.</p>
+<p>Fiyatları seçtiğin para birimine çevirmek için Frankfurter'dan (frankfurter.dev / frankfurter.app) herkese açık döviz kurları indirilir; istekte yalnızca para birimi kodları bulunur.</p>
+<p>Bu servisler, her internet bağlantısında olduğu gibi IP adresi gibi olağan ağ bilgilerini görür; kendi gizlilik politikaları geçerlidir. Hatırlatmalar cihazda planlanan yerel bildirimlerdir. Uygulamayı silmek tüm verilerini cihazdan kaldırır.</p>
+<h3>Destek</h3>
+<p>Yardım için <a href="mailto:atakankaratas100@gmail.com">atakankaratas100@gmail.com</a> adresine iPhone modelini, iOS ve Subtrack sürümünü ve sorunu nasıl yaşadığını yazabilirsin.</p>
+</section>
+
+<footer>© 2026 Atakan Karataş · Subtrack</footer>
+</main>
+</body>
+</html>

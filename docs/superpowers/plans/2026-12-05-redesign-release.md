@@ -11,7 +11,7 @@ Build: `xcodebuild -scheme subtrack -destination 'id=C2668A03-342C-4F34-B550-0AE
 Tests: the same destination with `test`.
 
 ## Task 1: Remove dead code
-- [ ] Delete `FormSegments`, `SubscriptionOptionsCard` and `FormMetrics` from
+- [x] Delete `FormSegments`, `SubscriptionOptionsCard` and `FormMetrics` from
       `SubscriptionForm.swift` if nothing references them (`grep` first).
 - [ ] Delete unused strings in `AppLanguageOption.swift` only if nothing references them.
 - [ ] Build and commit.
@@ -29,23 +29,27 @@ Tests: the same destination with `test`.
 - [ ] Build and commit.
 
 ## Task 4: Release safety
-- [ ] Add `SubtrackSchemaV1` (`VersionedSchema`, the current model) and
-      `SubtrackMigrationPlan`. Use them in `subtrackApp.modelContainer`.
-- [ ] Bump `MARKETING_VERSION` to 1.2 and `CURRENT_PROJECT_VERSION` to 8 (app target).
-- [ ] Check that `PrivacyInfo.xcprivacy` is still accurate (UserDefaults CA92.1, nothing collected).
-- [ ] Run all tests. Commit.
+- [x] ~~Add `SubtrackSchemaV1` and `SubtrackMigrationPlan`.~~ **Skipped on purpose:** the
+      schema shipped in 1.1 is not in git history, so a V1 written now might not match the
+      store on users' devices and could stop it from opening. 1.2 keeps every column, so
+      SwiftData's automatic lightweight migration is enough. Add versioning with the first
+      real schema change, starting from the 1.2 model.
+- [x] Bump `MARKETING_VERSION` to 1.2 and `CURRENT_PROJECT_VERSION` to 8 (app target).
+- [x] Check that `PrivacyInfo.xcprivacy` is still accurate (UserDefaults CA92.1, nothing collected).
+- [x] Run all tests (35 passed). Commit.
 
 ## Task 5: Visual checks (simulator)
-- [ ] Light mode: home, add (both steps), edit.
-- [ ] iPhone SE size: edit at half height, chips row width.
-- [ ] Largest Dynamic Type sizes: chips row, home cards.
-- [ ] Fix what breaks. Commit.
+- [x] Light mode: home, add (both steps), edit.
+- [ ] iPhone SE size: edit at half height, chips row width. (Not run: only the iPhone 17
+      simulator was allowed in the overnight run.)
+- [x] Largest Dynamic Type sizes: chips row, home cards.
+- [x] Fix what breaks. Commit.
 
 ## Task 6: App Store material
-- [ ] Static privacy and support page (`AppStore/legal-site/`) ready for Vercel.
+- [x] Static privacy and support page (`AppStore/legal-site/`) ready for Vercel.
       **Needs the user's OK before going live.**
 - [ ] New screenshots (6.9" / 6.5") from the simulator with clean sample data.
-- [ ] "What's New" text in English and Turkish.
+- [x] "What's New" text in English and Turkish (`AppStore/whats-new.md`).
 
 ## Task 7: Merge and submit (user)
 - [ ] User reviews the spec and the branch, then approves the merge into `main`.
