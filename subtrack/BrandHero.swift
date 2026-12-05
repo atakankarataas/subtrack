@@ -208,3 +208,16 @@ struct SubscriptionOptionChips: View {
         }
     }
 }
+
+/// Half height on most iPhones, but tall enough on small screens (iPhone SE)
+/// for the add/edit form to show its chips and buttons without scrolling.
+struct FormSheetDetent: CustomPresentationDetent {
+    static func height(in context: Context) -> CGFloat? {
+        let half = context.maxDetentValue * 0.5
+        return half >= 400 ? half : min(context.maxDetentValue, 480)
+    }
+}
+
+extension PresentationDetent {
+    static let form = Self.custom(FormSheetDetent.self)
+}

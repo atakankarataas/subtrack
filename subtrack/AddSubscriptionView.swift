@@ -15,7 +15,7 @@ struct AddSubscriptionView: View {
 
     @State private var step: Step = .service
     // Opens at half height like the edit sheet; the user can still pull it up.
-    @State private var detent: PresentationDetent = .medium
+    @State private var detent: PresentationDetent = .form
     @State private var query = ""
     @State private var name = ""
     @State private var price = ""
@@ -60,7 +60,7 @@ struct AddSubscriptionView: View {
             }
         }
         .background(theme.background)
-        .presentationDetents([.medium, .large], selection: $detent)
+        .presentationDetents([.form, .large], selection: $detent)
         .presentationDragIndicator(.visible)
         .onAppear {
             currency = DisplayCurrencyOption.validatedCode(selectedDisplayCurrency)

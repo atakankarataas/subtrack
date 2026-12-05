@@ -40,15 +40,16 @@ Tests: the same destination with `test`.
 
 ## Task 5: Visual checks (simulator)
 - [x] Light mode: home, add (both steps), edit.
-- [ ] iPhone SE size: edit at half height, chips row width. (Not run: only the iPhone 17
-      simulator was allowed in the overnight run.)
+- [x] iPhone SE size: half height hid the chips and delete button, so add/edit sheets now
+      open at a `FormSheetDetent` (half height, at least 480 pt on small screens).
 - [x] Largest Dynamic Type sizes: chips row, home cards.
 - [x] Fix what breaks. Commit.
 
 ## Task 6: App Store material
 - [x] Static privacy and support page (`AppStore/legal-site/`) ready for Vercel.
       **Needs the user's OK before going live.**
-- [ ] New screenshots (6.9" / 6.5") from the simulator with clean sample data.
+- [x] New screenshots (6.9", 1320×2868) in `AppStore/screenshots/{en-US,tr-TR}`, taken on
+      iPhone 18 Pro Max with the debug-only `-screenshotSeed` launch argument.
 - [x] "What's New" text in English and Turkish (`AppStore/whats-new.md`).
 
 ## Task 7: Merge and submit (user)

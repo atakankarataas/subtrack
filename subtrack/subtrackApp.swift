@@ -29,6 +29,7 @@ struct subtrackApp: App {
                 // The largest accessibility sizes overflow the big totals and
                 // sheet headers; beyond this size the layout cannot hold.
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                .screenshotSeed()
         }
         .modelContainer(for: Subscription.self)
     }

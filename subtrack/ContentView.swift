@@ -179,7 +179,7 @@ struct ContentView: View {
                 SubscriptionDetailView(subscription: subscription) {
                     subscriptionToDeleteAfterDismiss = subscription
                 }
-                    .presentationDetents([.medium, .large])
+                    .presentationDetents([.form, .large])
                     .presentationDragIndicator(.visible)
             }
             .confirmationDialog(
