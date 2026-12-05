@@ -23,12 +23,12 @@ struct SheetTopBar: View {
 
             HStack {
                 if let onBack {
-                    circleButton("chevron.left", action: onBack)
+                    circleButton("chevron.left", label: t.back, action: onBack)
                 }
 
                 Spacer()
 
-                circleButton("xmark", action: onClose)
+                circleButton("xmark", label: t.close, action: onClose)
             }
         }
         .padding(.horizontal, 20)
@@ -38,7 +38,11 @@ struct SheetTopBar: View {
         .padding(.top, 10)
     }
 
-    private func circleButton(_ symbol: String, action: @escaping () -> Void) -> some View {
+    private var t: AppText {
+        AppText(language: .current)
+    }
+
+    private func circleButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .bold))
@@ -48,6 +52,7 @@ struct SheetTopBar: View {
                 .contentShape(Circle())
         }
         .buttonStyle(PressableButtonStyle(pressedScale: 0.9))
+        .accessibilityLabel(label)
     }
 }
 

@@ -228,6 +228,30 @@ struct AppText {
         language == .english ? "Back" : "Geri"
     }
 
+    var close: String {
+        language == .english ? "Close" : "Kapat"
+    }
+
+    var editName: String {
+        language == .english ? "Edit name" : "Adı düzenle"
+    }
+
+    var editPrice: String {
+        language == .english ? "Edit price" : "Fiyatı düzenle"
+    }
+
+    var discardChangesTitle: String {
+        language == .english ? "Discard changes?" : "Değişiklikler silinsin mi?"
+    }
+
+    var discardChanges: String {
+        language == .english ? "Discard Changes" : "Değişiklikleri Sil"
+    }
+
+    var keepEditing: String {
+        language == .english ? "Keep Editing" : "Düzenlemeye Devam Et"
+    }
+
     var noReminder: String {
         language == .english ? "No reminder" : "Hatırlatma yok"
     }

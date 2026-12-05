@@ -12,8 +12,11 @@ struct SwipeableSubscriptionCard: View {
         ZStack(alignment: .trailing) {
             deleteButton
                 .padding(.trailing, 4)
+                .accessibilityHidden(offsetX == 0)
 
             swipeable(SubscriptionCard(subscription: subscription).offset(x: offsetX))
+                // Swiping is out of reach with VoiceOver; offer delete as an action.
+                .accessibilityAction(named: deleteLabel) { onDelete() }
         }
         .animation(.interactiveSpring(response: 0.28, dampingFraction: 0.82), value: offsetX)
     }

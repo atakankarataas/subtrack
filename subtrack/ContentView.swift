@@ -113,25 +113,26 @@ struct ContentView: View {
                             ForEach(groupedSubscriptions, id: \.group) { section in
                                 sectionHeader(section.group, count: section.items.count)
 
-                            ForEach(section.items) { subscription in
-                                SwipeableSubscriptionCard(
-                                    subscription: subscription,
-                                    onDelete: {
-                                        subscriptionPendingDeletion = subscription
-                                    }
-                                )
-                                .onTapGesture {
-                                    isSearchFocused = false
-                                    HapticManager.lightImpact()
-                                    selectedSubscription = subscription
-                                }
-                                .transition(
-                                    .asymmetric(
-                                        insertion: .move(edge: .bottom).combined(with: .opacity),
-                                        removal: .scale(scale: 0.96).combined(with: .opacity)
+                                ForEach(section.items) { subscription in
+                                    SwipeableSubscriptionCard(
+                                        subscription: subscription,
+                                        onDelete: {
+                                            subscriptionPendingDeletion = subscription
+                                        }
                                     )
-                                )
-                            }
+                                    // Not a Button: the swipe's delete button sits
+                                    // inside the card and must stay tappable. The
+                                    // trait and action make it a button to VoiceOver.
+                                    .onTapGesture { open(subscription) }
+                                    .accessibilityAddTraits(.isButton)
+                                    .accessibilityAction { open(subscription) }
+                                    .transition(
+                                        .asymmetric(
+                                            insertion: .move(edge: .bottom).combined(with: .opacity),
+                                            removal: .scale(scale: 0.96).combined(with: .opacity)
+                                        )
+                                    )
+                                }
                             }
                         }
                     }
@@ -372,6 +373,12 @@ struct ContentView: View {
         .frame(height: 38)
         .background(theme.subtleFill)
         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+    }
+
+    private func open(_ subscription: Subscription) {
+        isSearchFocused = false
+        HapticManager.lightImpact()
+        selectedSubscription = subscription
     }
 
     private func sectionHeader(_ group: UpcomingGroup, count: Int) -> some View {
