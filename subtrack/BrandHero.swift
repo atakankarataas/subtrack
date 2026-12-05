@@ -18,6 +18,8 @@ struct SheetTopBar: View {
                     .font(.headline)
                     .foregroundStyle(theme.primaryText)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .padding(.horizontal, 60)
             }
 
@@ -32,7 +34,7 @@ struct SheetTopBar: View {
             }
         }
         .padding(.horizontal, 20)
-        .frame(height: 50)
+        .frame(minHeight: 50)
         // Room under the drag indicator, so the close button doesn't sit
         // against the sheet's top edge.
         .padding(.top, 10)
@@ -105,51 +107,60 @@ struct SubscriptionOptionChips: View {
     @State private var isPickingDate = false
 
     var body: some View {
-        HStack(spacing: 8) {
-            Menu {
-                Picker(t.period, selection: $billingCycle) {
-                    ForEach(BillingCycle.allCases, id: \.self) { cycle in
-                        Text(t.billingCycle(cycle)).tag(cycle)
-                    }
-                }
-            } label: {
-                chip(icon: "repeat", text: t.billingCycle(billingCycle))
-            }
-
-            Button {
-                isPickingDate = true
-            } label: {
-                chip(
-                    icon: "calendar",
-                    text: nextPaymentDate.formatted(.dateTime.day().month(.abbreviated).locale(t.language.locale))
-                )
-            }
-
-            Menu {
-                ForEach([1, 3, 7], id: \.self) { day in
-                    Toggle(t.daysBefore(day), isOn: Binding(
-                        get: { notificationDays.contains(day) },
-                        set: { isOn in
-                            if isOn {
-                                notificationDays.insert(day)
-                            } else {
-                                notificationDays.remove(day)
-                            }
-                        }
-                    ))
-                }
-            } label: {
-                chip(
-                    icon: notificationDays.isEmpty ? "bell.slash" : "bell",
-                    text: t.remindersSummary(notificationDays.sorted())
-                )
-            }
-            .menuActionDismissBehavior(.disabled)
+        // One row when it fits; stacked at large text sizes instead of
+        // running off the screen.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { chips }
+            VStack(spacing: 8) { chips }
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .buttonStyle(PressableButtonStyle(pressedScale: 0.95))
         .sheet(isPresented: $isPickingDate) {
             datePickerSheet
         }
+    }
+
+    @ViewBuilder
+    private var chips: some View {
+        Menu {
+            Picker(t.period, selection: $billingCycle) {
+                ForEach(BillingCycle.allCases, id: \.self) { cycle in
+                    Text(t.billingCycle(cycle)).tag(cycle)
+                }
+            }
+        } label: {
+            chip(icon: "repeat", text: t.billingCycle(billingCycle))
+        }
+
+        Button {
+            isPickingDate = true
+        } label: {
+            chip(
+                icon: "calendar",
+                text: nextPaymentDate.formatted(.dateTime.day().month(.abbreviated).locale(t.language.locale))
+            )
+        }
+
+        Menu {
+            ForEach([1, 3, 7], id: \.self) { day in
+                Toggle(t.daysBefore(day), isOn: Binding(
+                    get: { notificationDays.contains(day) },
+                    set: { isOn in
+                        if isOn {
+                            notificationDays.insert(day)
+                        } else {
+                            notificationDays.remove(day)
+                        }
+                    }
+                ))
+            }
+        } label: {
+            chip(
+                icon: notificationDays.isEmpty ? "bell.slash" : "bell",
+                text: t.remindersSummary(notificationDays.sorted())
+            )
+        }
+        .menuActionDismissBehavior(.disabled)
     }
 
     private func chip(icon: String, text: String) -> some View {
@@ -164,7 +175,8 @@ struct SubscriptionOptionChips: View {
                 .lineLimit(1)
         }
         .padding(.horizontal, 12)
-        .frame(height: 34)
+        .padding(.vertical, 6)
+        .frame(minHeight: 34)
         .background(Capsule().fill(theme.subtleFill))
         .contentShape(Capsule())
     }

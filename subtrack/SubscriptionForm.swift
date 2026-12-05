@@ -80,6 +80,8 @@ struct SubscriptionFormHeader: View {
             if let subtitle {
                 Text(subtitle)
                     .font(.footnote.weight(.medium))
+                    .multilineTextAlignment(.center)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .foregroundStyle(theme.secondaryText)
             }
         }

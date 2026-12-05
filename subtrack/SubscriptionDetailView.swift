@@ -213,6 +213,7 @@ struct SubscriptionDetailView: View {
             Label(t.deleteSubscription, systemImage: "trash")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.red)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .padding(.vertical, 6)
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
