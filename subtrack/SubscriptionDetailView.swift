@@ -13,6 +13,7 @@ struct SubscriptionDetailView: View {
     @State private var nextPaymentDate: Date
     @State private var notificationDays: Set<Int>
     @State private var showDeleteAlert = false
+    @State private var showDiscardAlert = false
     @State private var isSaving = false
     @State private var hasAppeared = false
     @State private var saveTask: Task<Void, Never>?
@@ -95,11 +96,28 @@ struct SubscriptionDetailView: View {
                     title: t.edit,
                     theme: theme,
                     onClose: {
-                        saveTask?.cancel()
-                        dismiss()
+                        if hasChanges {
+                            focusedField = nil
+                            showDiscardAlert = true
+                        } else {
+                            saveTask?.cancel()
+                            dismiss()
+                        }
                     }
                 )
                 .disabled(isSaving)
+                .confirmationDialog(
+                    t.discardChangesTitle,
+                    isPresented: $showDiscardAlert,
+                    titleVisibility: .visible
+                ) {
+                    Button(t.discardChanges, role: .destructive) {
+                        saveTask?.cancel()
+                        dismiss()
+                    }
+
+                    Button(t.keepEditing, role: .cancel) {}
+                }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 SheetPrimaryButton(
@@ -120,7 +138,9 @@ struct SubscriptionDetailView: View {
             .onDisappear {
                 saveTask?.cancel()
             }
-            .interactiveDismissDisabled(isSaving)
+            // With edits pending, a swipe down must not throw them away
+            // silently; ✕ asks first instead.
+            .interactiveDismissDisabled(isSaving || hasChanges)
             .confirmationDialog(
                 t.deleteSubscriptionTitle,
                 isPresented: $showDeleteAlert,
@@ -154,6 +174,16 @@ struct SubscriptionDetailView: View {
     /// 0 while the field holds something that is not a valid price.
     private var price: Double {
         PriceParser.parse(priceText) ?? 0
+    }
+
+    /// Whether anything on screen differs from what is stored.
+    private var hasChanges: Bool {
+        name.trimmingCharacters(in: .whitespacesAndNewlines) != subscription.name
+            || priceText != PriceParser.editingText(for: subscription.price)
+            || currency != subscription.currency
+            || billingCycle != subscription.billingCycleEnum
+            || !Calendar.current.isDate(nextPaymentDate, inSameDayAs: subscription.nextPaymentDate)
+            || notificationDays != Set(subscription.notificationDays)
     }
 
     /// Blocks saving a subscription with no name or a zero price.

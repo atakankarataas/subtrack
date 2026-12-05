@@ -241,11 +241,11 @@ struct AppText {
     }
 
     var discardChangesTitle: String {
-        language == .english ? "Discard changes?" : "Değişiklikler silinsin mi?"
+        language == .english ? "You have unsaved changes" : "Kaydedilmemiş değişiklikler var"
     }
 
     var discardChanges: String {
-        language == .english ? "Discard Changes" : "Değişiklikleri Sil"
+        language == .english ? "Discard Changes" : "Değişikliklerden Vazgeç"
     }
 
     var keepEditing: String {
