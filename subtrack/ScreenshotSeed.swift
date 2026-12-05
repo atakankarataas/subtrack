@@ -1,6 +1,7 @@
-#if DEBUG
 import SwiftUI
 import SwiftData
+
+#if DEBUG
 
 /// Debug builds only: launching with `-screenshotSeed` replaces every
 /// subscription with a clean sample set for App Store screenshots.
